@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node tests/planets.mjs",
+    "test": "node tests/planets.mjs && node tests/builder.mjs",
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview"

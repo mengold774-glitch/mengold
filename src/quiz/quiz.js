@@ -62,7 +62,7 @@ export function openLobby(root, set, { onExit, onStart }) {
     if (b.dataset.mode) { mode = b.dataset.mode; sfx.click(); draw(); }
     else if (b.dataset.count) { count = +b.dataset.count; sfx.click(); draw(); }
     else if (b.dataset.act === 'exit') { sfx.click(); onExit(); }
-    else if (b.dataset.act === 'start') { sfx.click(); store.set({ last: { ...store.get().last, [set.id]: { count, mode } } }); onStart({ set, count, mode }); }
+    else if (b.dataset.act === 'start') { sfx.click(); if(!set.preview) store.set({ last: { ...store.get().last, [set.id]: { count, mode } } }); onStart({ set, count, mode }); }
   };
   root.onkeydown = null;
   const key = (e) => { if (e.key === 'Escape') { onExit(); } else if (e.key === 'Enter') { root.querySelector('[data-act=start]')?.click(); } };
@@ -180,10 +180,10 @@ export function playGame(root, { set, count, mode }, { onExit, onReplay, onFix, 
     const isBest = !prevBest || prevBest.mode !== mode ? true : key > prevBest.v;
     const bestObj = (!prevBest || key > prevBest.v || prevBest.mode !== mode) ? { v: key, acc, mode } : prevBest;
     let wrong = new Set(st.wrong); if (!set.custom) S.res.forEach((r) => (r.ok ? wrong.delete(r.id) : wrong.add(r.id)));
-    store.set({ played: st.played + 1, answered: st.answered + total, correct: st.correct + S.correct, best: { ...st.best, [set.id]: bestObj }, wrong: [...wrong] });
+    if(!set.preview) store.set({ played: st.played + 1, answered: st.answered + total, correct: st.correct + S.correct, best: { ...st.best, [set.id]: bestObj }, wrong: [...wrong] });
     sfx.win();
     const timeMs = Math.round(performance.now() - S.t0);
-    renderResult({ acc, total, isBest: isBest && total >= 5, timeMs });
+    renderResult({ acc, total, isBest: !set.preview && isBest && total >= 5, timeMs });
     const line = root.querySelector('#lbLine');
     if (onSubmit && line) {
       onSubmit({ setId: set.id, mode, count: total, correct: S.correct, score: S.score, timeMs })
@@ -217,7 +217,7 @@ export function playGame(root, { set, count, mode }, { onExit, onReplay, onFix, 
         <div class="row wrap">
           <button class="cta" data-act="again">↻ ${t('res_again')}</button>
           ${wrongs.length && !set.custom ? `<button class="ghost" data-act="fix">${t('res_fix')} (${store.get().wrong.length})</button>` : ''}
-          <button class="ghost" data-act="home">${t('res_home')}</button>
+          <button class="ghost" data-act="home">${t(set.preview ? 'back_to_editor' : 'res_home')}</button>
         </div>
         <h3 class="review-h">${t('res_review')}</h3>
         ${wrongs.length ? `<ol class="review">${wrongs.map((r) => { const q = byId[r.id]; return `<li><p class="rq">${lt(q, 'q')}</p>

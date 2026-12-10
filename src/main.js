@@ -79,29 +79,34 @@ function openSet(set, returnTo) {
   const exit = returnTo || (() => show('home'));
   const run = (cfg) => { cleanup(); cleanup = playGame(overlay, cfg, { onExit: exit, onReplay: (c) => run(c), onFix: () => openSet(fixSet()), onSubmit: set.custom && !set.approved ? null : submitResult, onBoard: () => openBoardView() }); overlay.scrollTop = 0; };
   cleanup = openLobby(overlay, set, { onExit: exit, onStart: (cfg) => { cleanup(); run(cfg); } });
-}
-function builderView() {
-  travelTo('mercury'); cleanup(); show('overlay');
-  cleanup = openBuilder(overlay, { onBoard: openBoardView, onExit: () => show('home'), onPlay: (id) => typeof id === 'string' ? openShared(id) : openSet(id, builderView) });
   overlay.scrollTop = 0;
 }
-function communityView() {
+function builderView({scrollTop=0}={}) {
+  travelTo('mercury'); cleanup(); show('overlay');
+  cleanup = openBuilder(overlay, { onBoard: openBoardView, onExit: () => show('home'), onPlay: (id) => {
+    const position=overlay.scrollTop;
+    typeof id === 'string' ? openShared(id) : openSet(id, () => builderView({scrollTop:position}));
+  } });
+  overlay.scrollTop = scrollTop;
+}
+function communityView({tab='approved'}={}) {
   cleanup(); show('overlay');
-  cleanup = openCommunity(overlay, { onExit: () => show('home'), onPlay: openShared, onCreate: builderView });
+  cleanup = openCommunity(overlay, { tab, onExit: () => show('home'), onPlay: (id,tab) => openShared(id,()=>communityView({tab})), onCreate: builderView });
   overlay.scrollTop = 0;
 }
 let sharedSeq = 0;
-async function openShared(id) {
+async function openShared(id,returnTo) {
   const seq = ++sharedSeq;
   cleanup(); show('overlay'); overlay.innerHTML = `<div class="lobby"><p class="lead">${ct('loading')}</p></div>`;
+  overlay.scrollTop=0;
   try {
     const q = await community.get(id); if(seq !== sharedSeq) return;
     if(!q) throw Error('not_found');
-    const set = toSet(q); set.notice = ct(set.approved ? 'verified' : 'unapproved'); openSet(set);
+    const set = toSet(q); set.notice = ct(set.approved ? 'verified' : 'unapproved'); openSet(set,returnTo);
   } catch {
     if(seq !== sharedSeq) return;
     overlay.innerHTML = `<div class="lobby"><div class="lobby-card"><h1 class="pix big">${ct('unavailable')}</h1><button class="cta" id="sharedBack">${ct('back')}</button></div></div>`;
-    overlay.querySelector('#sharedBack').onclick = () => show('home');
+    overlay.querySelector('#sharedBack').onclick = returnTo || (() => show('home'));
   }
 }
 function sharedFromHash() { const m=location.hash.match(/^#quiz=([^&]+)$/); if(m) {try {return decodeURIComponent(m[1]);} catch {}} return null; }
