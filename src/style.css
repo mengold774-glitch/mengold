@@ -111,7 +111,7 @@ button:focus-visible,a:focus-visible{outline:var(--b) solid var(--lime);outline-
 .qcard{background:var(--ink2);padding:clamp(18px,3vw,32px);display:grid;gap:14px}
 .qmeta{display:flex;gap:16px;flex-wrap:wrap;font-size:var(--f1);text-transform:uppercase;letter-spacing:.14em;color:var(--mute);font-weight:600}
 .qmeta .streak{color:var(--lime);margin-left:auto}
-.qtext{font-size:clamp(20px,2.6vw,28px);font-weight:600;line-height:1.28;text-wrap:balance}
+.qtext{white-space:pre-line;font-size:clamp(20px,2.6vw,28px);font-weight:600;line-height:1.28;text-wrap:balance}
 .l1{display:block}.l2{display:block;color:var(--mute);font-size:.88em;font-weight:500;margin-top:.25em}
 .answers{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .answers .ans:nth-child(5){grid-column:1/-1}
