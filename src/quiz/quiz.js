@@ -69,7 +69,7 @@ export function openLobby(root, set, { onExit, onStart }) {
   return () => document.removeEventListener('keydown', key);
 }
 
-export function playGame(root, { set, count, mode }, { onExit, onReplay, onFix }) {
+export function playGame(root, { set, count, mode }, { onExit, onReplay, onFix, onSubmit, onBoard }) {
   const round = mode === 'round';
   const pool = shuffle(poolFor(set)).slice(0, count);
   const items = pool.map((q) => ({ q, order: shuffle([0, 1, 2, 3, 4]) }));
@@ -181,12 +181,19 @@ export function playGame(root, { set, count, mode }, { onExit, onReplay, onFix }
     let wrong = new Set(st.wrong); S.res.forEach((r) => (r.ok ? wrong.delete(r.id) : wrong.add(r.id)));
     store.set({ played: st.played + 1, answered: st.answered + total, correct: st.correct + S.correct, best: { ...st.best, [set.id]: bestObj }, wrong: [...wrong] });
     sfx.win();
-    renderResult({ acc, total, isBest: isBest && total >= 5 });
+    const timeMs = Math.round(performance.now() - S.t0);
+    renderResult({ acc, total, isBest: isBest && total >= 5, timeMs });
+    const line = root.querySelector('#lbLine');
+    if (onSubmit && line) {
+      onSubmit({ setId: set.id, mode, count: total, correct: S.correct, score: S.score, timeMs })
+        .then((r) => { if (!line.isConnected) return; line.dataset.tone = 'ok'; line.querySelector('span').textContent = t('lb_sent')(r.gained, r.rank); })
+        .catch(() => { if (!line.isConnected) return; line.dataset.tone = 'bad'; line.querySelector('span').textContent = t('lb_fail'); });
+    }
   }
 
-  function renderResult({ acc, total, isBest }) {
+  function renderResult({ acc, total, isBest, timeMs }) {
     const ranks = t('ranks'); const ri = acc >= 95 ? 5 : acc >= 82 ? 4 : acc >= 70 ? 3 : acc >= 55 ? 2 : acc >= 40 ? 1 : 0;
-    const wrongs = S.res.filter((r) => !r.ok); const timeMs = performance.now() - S.t0;
+    const wrongs = S.res.filter((r) => !r.ok);
     const byId = Object.fromEntries(QUESTIONS.map((q) => [q.id, q]));
     const C = 2 * Math.PI * 52;
     root.innerHTML = `
@@ -204,6 +211,7 @@ export function playGame(root, { set, count, mode }, { onExit, onReplay, onFix }
           <div><dt>${t('res_streak')}</dt><dd>×${S.bestStreak}</dd></div>
           <div><dt>${t('res_time')}</dt><dd>${fmtTime(timeMs)}</dd></div>
         </dl>
+        ${onSubmit ? `<p class="lb-line" id="lbLine"><span>${t('lb_sending')}</span><button class="mini lb-open" data-act="board">${t('board')} →</button></p>` : ''}
         <div class="row wrap">
           <button class="cta" data-act="again">↻ ${t('res_again')}</button>
           ${wrongs.length ? `<button class="ghost" data-act="fix">${t('res_fix')} (${store.get().wrong.length})</button>` : ''}
@@ -228,6 +236,7 @@ export function playGame(root, { set, count, mode }, { onExit, onReplay, onFix }
     else if (b.dataset.act === 'again') { teardown(); onReplay({ set, count, mode }); }
     else if (b.dataset.act === 'fix') { teardown(); onFix(); }
     else if (b.dataset.act === 'home') { teardown(); onExit(); }
+    else if (b.dataset.act === 'board') { teardown(); onBoard?.(); }
   };
   const onKey = (e) => {
     if (root.querySelector('.modal')) { if (e.key === 'Escape') root.querySelector('.modal').remove(); return; }

@@ -6,6 +6,7 @@ import { openLobby, playGame, glyphSvg, poolFor } from './quiz/quiz.js';
 import { setUi, t } from './i18n.js';
 import { store } from './store.js';
 import { sfx } from './audio.js';
+import { openNick, openBoard, submitResult } from './board.js';
 
 const $ = (s) => document.querySelector(s);
 const overlay = $('#overlay'), home = $('#home');
@@ -40,6 +41,9 @@ function renderChrome() {
   $('#saturnHit').setAttribute('aria-label', t('cta'));
   $('#langSeg').innerHTML = [['ru', 'RU'], ['kk', 'ҚАЗ'], ['both', 'RU+ҚАЗ']].map(([v, l]) => `<button data-lang="${v}" aria-pressed="${st.lang === v}">${l}</button>`).join('');
   const sb = $('#soundBtn'); sb.setAttribute('aria-pressed', st.sound); sb.setAttribute('aria-label', t('sound')); sb.innerHTML = st.sound ? '♪' : '♪̸'; sb.classList.toggle('off', !st.sound);
+  $('#nickBtn').innerHTML = `<span class="nb-dot" aria-hidden="true"></span><span class="nb-name">${(st.nick || '').replace(/[&<>"]/g, '')}</span>`;
+  $('#nickBtn').setAttribute('aria-label', t('nick_change'));
+  $('#boardBtn').innerHTML = `${glyphSvg('cup', 3)}<span class="bb-l">${t('board')}</span>`;
   const acc = st.answered ? Math.round((st.correct / st.answered) * 100) + '%' : '·';
   const bests = Object.values(st.best).filter((b) => b.mode === 'round').map((b) => b.v);
   $('#homeStats').innerHTML = `
@@ -59,8 +63,18 @@ function show(view) { // view: 'home' | 'overlay'
 }
 function openSet(set) {
   sfx.click(); cleanup(); show('overlay');
-  const run = (cfg) => { cleanup(); cleanup = playGame(overlay, cfg, { onExit: () => show('home'), onReplay: (c) => run(c), onFix: () => openSet(fixSet()) }); overlay.scrollTop = 0; };
+  const run = (cfg) => { cleanup(); cleanup = playGame(overlay, cfg, { onExit: () => show('home'), onReplay: (c) => run(c), onFix: () => openSet(fixSet()), onSubmit: submitResult, onBoard: () => openBoardView() }); overlay.scrollTop = 0; };
   cleanup = openLobby(overlay, set, { onExit: () => show('home'), onStart: (cfg) => { cleanup(); run(cfg); } });
+}
+
+function openBoardView() {
+  sfx.click(); cleanup(); show('overlay');
+  cleanup = openBoard(overlay, { onExit: () => show('home'), onNick: () => openNickView(false, openBoardView) });
+}
+function openNickView(first, after) {
+  cleanup(); show('overlay');
+  const done = () => { if (after) after(); else show('home'); };
+  cleanup = openNick(overlay, { first, onDone: done, onExit: done });
 }
 
 // сборка
@@ -74,7 +88,10 @@ document.addEventListener('click', (e) => {
   const l = e.target.closest('[data-lang]'); if (l) { store.set({ lang: l.dataset.lang }); renderChrome(); sfx.click(); }
   if (e.target.closest('#soundBtn')) { store.set({ sound: !store.get().sound }); renderChrome(); sfx.click(); }
   if (e.target.closest('#fixBtn')) openSet(fixSet());
+  if (e.target.closest('#boardBtn')) openBoardView();
+  if (e.target.closest('#nickBtn')) { sfx.click(); openNickView(false); }
 });
 document.querySelector('.brand').addEventListener('click', (e) => e.preventDefault());
 document.body.classList.add('ready');
+if (!store.get().nick) openNickView(true);
 console.info(`MenGold: ${QUESTIONS.length} questions loaded`);
