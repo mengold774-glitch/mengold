@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { leasePlanet } from './planet-renderer.js';
 
 const PAPER = 'vec3(0.961,0.961,0.941)';
 const COMMON = `
@@ -47,8 +48,7 @@ const ringMat = new THREE.ShaderMaterial({
 });
 
 export function initSaturn({ stage, canvas, back, front, items, onHover }) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, powerPreference: 'low-power' });
-  renderer.setPixelRatio(1); renderer.setClearColor(0x000000, 0);
+  const renderer = leasePlanet(canvas, 'saturn');
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(14, 1, 1, 100); camera.position.set(0, 0, 30);
   const system = new THREE.Group(); scene.add(system);
@@ -58,9 +58,9 @@ export function initSaturn({ stage, canvas, back, front, items, onHover }) {
   ring.scale.setScalar(0.86); ringGroup.add(ring); system.add(planet, ringGroup);
 
   let ROLL = 0.34;
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   let W = 1, H = 1, unit = 150, R = 3.5, tilt = 0.38, rx = 1, ry = 1, cw = 150, ch = 70;
-  let speed = reduce ? 0 : 0.13, speedTarget = speed, phase = 0, hoverCard = false, running = true, raf, last = performance.now();
+  let speed = reduce.matches ? 0 : 0.13, speedTarget = speed, phase = 0, hoverCard = false, running = true, raf, last = performance.now();
   let mx = 0, my = 0, smx = 0, smy = 0;
   let state = [];
   function setItems(next) {
@@ -108,11 +108,11 @@ export function initSaturn({ stage, canvas, back, front, items, onHover }) {
   function frame(now) {
     if (!running) return;
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    speedTarget = reduce ? 0 : hoverCard ? 0 : 0.13;
+    speedTarget = reduce.matches ? 0 : hoverCard ? 0 : 0.13;
     speed += (speedTarget - speed) * Math.min(1, dt * 4);
     phase += speed * dt;
     smx += (mx - smx) * Math.min(1, dt * 3); smy += (my - smy) * Math.min(1, dt * 3);
-    planet.rotation.y += dt * (reduce ? 0 : 0.22); planet.rotation.z = 0.2;
+    planet.rotation.y += dt * (reduce.matches ? 0 : 0.22); planet.rotation.z = 0.2;
     system.rotation.y = smx * 0.35; system.rotation.x = smy * 0.18;
     planetMat.uniforms.uHover.value += ((hoverCard ? 1 : 0) - planetMat.uniforms.uHover.value) * Math.min(1, dt * 5);
     renderer.render(scene, camera);
@@ -126,6 +126,6 @@ export function initSaturn({ stage, canvas, back, front, items, onHover }) {
     setItems,
     relayout: layout,
     pause() { running = false; cancelAnimationFrame(raf); },
-    resume() { if (!running) { running = true; last = performance.now(); raf = requestAnimationFrame(frame); } },
+    resume() { renderer.activate(); layout(); if (!running) { running = true; last = performance.now(); raf = requestAnimationFrame(frame); } },
   };
 }

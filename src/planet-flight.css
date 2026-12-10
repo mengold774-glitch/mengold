@@ -1,0 +1,26 @@
+/* The only live WebGL canvas is moved between view-owned placeholders. */
+.planet-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:2;image-rendering:pixelated;pointer-events:none}
+.planet-flight{position:fixed;inset:0;z-index:80;pointer-events:none;overflow:hidden;perspective:750px}
+.planet-departure{position:absolute;image-rendering:pixelated;animation:planet-depart .48s cubic-bezier(.4,0,1,1) both;transform-origin:50% 50%}
+.planet-flight i{position:absolute;left:50%;top:50%;width:3px;height:3px;background:var(--paper);transform-origin:0 50%;animation:planet-warp .8s ease-in-out var(--d) both}
+.planet-flight i:nth-of-type(5n){background:var(--lime)}
+@keyframes planet-depart{to{transform:translate3d(-30vw,-6vh,420px) rotateY(25deg) rotateZ(-12deg) scale(1.8);opacity:0}}
+@keyframes planet-warp{0%{transform:rotate(var(--a)) translateX(var(--r)) scaleX(1);opacity:0}25%{opacity:.75}65%{transform:rotate(var(--a)) translateX(65vmax) scaleX(28);opacity:.4}100%{transform:rotate(var(--a)) translateX(90vmax) scaleX(2);opacity:0}}
+.mercury-model{position:relative;height:340px;width:100%;isolation:isolate}
+.mercury-caption{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px;color:var(--mute);padding:0 12px 20px;border-bottom:1px solid var(--line)}
+.mercury-caption b{font-weight:500;color:var(--paper)}
+.mercury-caption span{color:var(--lime)}
+.studio-head-actions{display:flex;gap:16px;align-items:center}
+.studio-head-actions .ghost{color:var(--lime)}
+@media(max-width:719px){
+ .studio-intro{display:block}
+ .mercury-model{height:260px;width:100%;margin-top:-20px}
+ .mercury-caption{margin-bottom:24px;padding-bottom:16px}
+ .studio-intro h1{font-size:20px}
+ .studio-intro>.lead{max-width:none}
+ .studio-head{align-items:flex-start}
+ .studio-head-actions{gap:12px}
+ .studio-head-actions .ghost{font-size:12px;padding:10px}
+ .studio-head>.eyebrow{display:none}
+}
+@media(prefers-reduced-motion:reduce){.planet-flight{display:none}}

@@ -1,5 +1,7 @@
 import './style.css';
 import './community.css';
+import './planet-flight.css';
+import { travelTo } from './planet-renderer.js';
 import { initStars } from './stars.js';
 import { initSaturn } from './saturn.js';
 import { SETS, QUESTIONS } from './modules/socpol/config.js';
@@ -70,7 +72,7 @@ function renderChrome() {
 
 function show(view) { // view: 'home' | 'overlay'
   if (view === 'overlay') { overlay.hidden = false; home.setAttribute('inert', ''); saturn?.pause(); stars.pause(); document.body.classList.add('in-quiz'); }
-  else { cleanup(); cleanup = () => {}; overlay.hidden = true; overlay.innerHTML = ''; overlay.onclick = null; home.removeAttribute('inert'); saturn?.resume(); stars.resume(); document.body.classList.remove('in-quiz'); renderChrome(); }
+  else { travelTo('saturn'); cleanup(); cleanup = () => {}; overlay.hidden = true; overlay.innerHTML = ''; overlay.onclick = null; home.removeAttribute('inert'); saturn?.resume(); stars.resume(); document.body.classList.remove('in-quiz'); renderChrome(); }
 }
 function openSet(set, returnTo) {
   sfx.click(); cleanup(); show('overlay');
@@ -79,8 +81,8 @@ function openSet(set, returnTo) {
   cleanup = openLobby(overlay, set, { onExit: exit, onStart: (cfg) => { cleanup(); run(cfg); } });
 }
 function builderView() {
-  cleanup(); show('overlay');
-  cleanup = openBuilder(overlay, { onExit: () => show('home'), onPlay: (id) => typeof id === 'string' ? openShared(id) : openSet(id, builderView) });
+  travelTo('mercury'); cleanup(); show('overlay');
+  cleanup = openBuilder(overlay, { onBoard: openBoardView, onExit: () => show('home'), onPlay: (id) => typeof id === 'string' ? openShared(id) : openSet(id, builderView) });
   overlay.scrollTop = 0;
 }
 function communityView() {
@@ -106,7 +108,7 @@ function sharedFromHash() { const m=location.hash.match(/^#quiz=([^&]+)$/); if(m
 function enter() { const id = sharedFromHash(); id ? openShared(id) : show('home'); }
 
 function openBoardView() {
-  sfx.click(); cleanup(); show('overlay');
+  travelTo('earth'); sfx.click(); cleanup(); show('overlay');
   cleanup = openBoard(overlay, { onExit: () => show('home'), onNick: () => openNickView(false, openBoardView) });
 }
 function openNickView(first, after) {

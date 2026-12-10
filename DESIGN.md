@@ -6,10 +6,20 @@
 Референсы: логотип MG-Сатурн (пиксельная геометрия), Quizizz (механика раунда), impeccable (запрет на шаблонный AI-вид: без градиентов, карточек в карточках, Inter).
 
 ## Community / quiz studio
-The existing MenGold identity stays authoritative: pixel geometry, Press Start 2P + Onest, ink / paper / lime and red only for errors. No new fonts, images or WebGL scenes.
+The existing MenGold identity stays authoritative: pixel geometry, Press Start 2P + Onest, ink / paper / lime and red only for errors. No new fonts or image assets; all planets share one WebGL renderer.
 
 Content structure: orbit → studio (rules and metadata → question editor → preview / share) → launch confirmation → direct-link lobby / play / results. Players can also open the community list, switch to their own quizzes and see moderation state.
 
 References: existing MG Saturn (pixel orbit geometry, asymmetric celestial composition); existing Quizizz-like lobby (recognisable preview/play actions and answer controls). Deliberate deviation: creation uses a clear two-column desktop workspace, not moving orbit controls; mobile collapses to a single editing column. Onest form labels 14px, body / fields 16px, section headers 20px; display 20–32px with 1.65 leading. 12 / 20 / 24 / 32 / 64px rhythm, square fields and native 20px radio controls. Studio reuses existing ink / line tokens, lime marks the selected answer and publish action.
 
 Signature interaction: the orbit's ✦ control launches a finite 20-pixel burst and a short personalised signal. A CSS comet crosses periodically. Effects use transforms / opacity only, respect reduced motion, require no new assets or continuous JavaScript animation, and pause behind the quiz. Approved quiz cards update the existing Saturn scene without allocating another WebGL renderer.
+
+
+## Mercury / planetary navigation
+Mood: nostalgic discovery. Existing app surfaces remain practical: orbit → create (Mercury and introduction → metadata → question editor), leaderboard (Earth → rankings), return to Saturn.
+
+Direction candidates: a solar flare globe; an engineering wireframe; a crater atlas. Chosen: crater atlas, because it reads as Mercury rather than another Saturn. References: MG Saturn supplies Bayer 8×8 ink/paper, 3–4px raster and perspective scale; MG Earth supplies shaded globe silhouette and a restrained scientific annotation. Deviation: raised crater rims / dark basins and a broken sunward arc, never planetary rings. The model stays isolated above its two-part caption; no competing outline word behind it.
+
+Keep Press Start 2P / Onest and existing ink #07070a, paper #f5f5f0, mute #8d8d98, line #2d2d38, lime #c6ff3d. No red decoration. Globe region: 340px desktop / 260px mobile; captions 12px, body 16px, display 20–32px; 12 / 16 / 20 / 24 / 32px spacing. The form remains the working surface. Mercury is intentionally enlarged in the composition while its cratered, ringless silhouette carries its identity.
+
+Navigation: 980ms perspective-camera arrival, finite 2D departure plate and 24 pixel star streaks; no input shield, no artificial navigation delay. Under prefers-reduced-motion all flights and idle Mercury rotation stop. One persistent WebGL renderer/context is leased by Saturn / Earth / Mercury; scene geometries, materials, observers and RAFs are released on leaving.

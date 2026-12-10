@@ -1,6 +1,7 @@
-import { getUi } from './i18n.js';
+import { getUi, t } from './i18n.js';
 import { community } from './net.js';
 import { ensureClaimed } from './board.js';
+import { initMercury } from './mercury.js';
 import { store } from './store.js';
 import { glyphSvg } from './quiz/quiz.js';
 
@@ -47,8 +48,8 @@ export function toSet(q) {
   return { id:`user:${q.id}`, glyph:'planet', ru:q.title, kk:q.title, descRu:q.description, descKk:q.description, defaultCount:q.count || q.questions.length, time:25, custom:true, approved:q.status === 'approved', notice:ct(q.status === 'approved' ? 'verified' : 'unapproved'),
     questions:q.questions.map((x,i) => ({ id:`user:${q.id}:${i}`, m:'custom', ru:{q:x.q,o:x.options}, kk:{q:x.q,o:x.options}, a:x.answer, why:x.explanation })) };
 }
-export function openBuilder(root, {onExit,onPlay}) {
-  let data = draft(), dead = false, busy = false;
+export function openBuilder(root, {onExit,onPlay,onBoard}) {
+  let data = draft(), dead = false, busy = false, stopMercury = () => {};
   const save = () => { try { localStorage.setItem(DRAFT, JSON.stringify(data)); } catch {} };
   function collect() {
     data.title = root.querySelector('[name=title]').value;
@@ -69,8 +70,9 @@ export function openBuilder(root, {onExit,onPlay}) {
   }
   function status(message) { root.querySelector('#builderStatus').textContent = message; }
   function draw() {
-    root.innerHTML = `<div class="studio"><header class="studio-head"><button class="ghost" data-act="exit">← ${ct('back')}</button><span class="eyebrow">MenGold / ${ct('studio')}</span></header>
-      <div class="studio-grid"><aside class="studio-intro"><div class="studio-emblem" aria-hidden="true">${glyphSvg('planet',24)}<span class="pix">+</span></div>
+    stopMercury();
+    root.innerHTML = `<div class="studio"><header class="studio-head"><div class="studio-head-actions"><button class="ghost" data-act="exit">← ${ct('back')}</button><button class="ghost" data-act="board">${t('board')}</button></div><span class="eyebrow">MenGold / ${ct('studio')}</span></header>
+      <div class="studio-grid"><aside class="studio-intro"><div class="mercury-model" aria-hidden="true"><canvas id="mercury"></canvas></div><p class="mercury-caption"><b>Меркурий</b><span>${getUi()==='kk'?'Идеялар осында туады':'Здесь рождаются идеи'}</span></p>
         <h1 class="pix">${ct('title').replace('\n','<br>')}</h1><p class="lead">${ct('intro')}</p><p class="studio-rules">${ct('rules')}</p><p class="hint">${ct('saved')}</p></aside>
       <form class="builder-form"><div class="builder-basics">
         <label>${ct('name')}<input name="title" minlength="3" maxlength="60" required value="${esc(data.title)}" placeholder="${getUi()==='kk'?'Мысалы, ғарыш туралы':'Например, всё о космосе'}"></label>
@@ -86,6 +88,7 @@ export function openBuilder(root, {onExit,onPlay}) {
         <p id="builderStatus" class="builder-status" role="status"></p><div class="builder-actions"><button class="cta" type="submit">${ct('publish')} ↗</button><button class="ghost" type="button" data-act="preview">${ct('preview')}</button></div>
         <button type="button" class="mini builder-clear" data-act="clear">${ct('clear')}</button>
       </form></div></div>`;
+    stopMercury = initMercury(root.querySelector('#mercury'));
     root.querySelector('form').addEventListener('input',collect);
     root.querySelector('form').addEventListener('change',collect);
     root.querySelector('form').onsubmit = async e => {
@@ -93,13 +96,14 @@ export function openBuilder(root, {onExit,onPlay}) {
       busy=true; const go=root.querySelector('[type=submit]'); go.disabled=true; status(ct('busy'));
       try {
         await ensureClaimed(); const id=await community.create(p); if(dead) return;
-        localStorage.removeItem(DRAFT); showPublished(root,id,{onExit,onPlay});
+        localStorage.removeItem(DRAFT); stopMercury(); showPublished(root,id,{onExit,onPlay});
       } catch(e) { if(dead) return; busy=false; go.disabled=false; status(ct(e.code==='daily_limit'?'limit':'error')); }
     };
   }
   root.onclick = e => {
     const b=e.target.closest('button'); if(!b || busy) return;
     if(b.dataset.act==='exit') onExit();
+    if(b.dataset.act==='board') onBoard?.();
     if(b.dataset.act==='add') { collect(); data.questions.push(blank()); draw(); [...root.querySelectorAll('.builder-question')].at(-1).scrollIntoView({block:'center'}); }
     if(b.dataset.remove!=null) { collect(); data.questions.splice(+b.dataset.remove,1); save(); draw(); }
     if(b.dataset.act==='clear' && confirm(ct('cancelClear'))) { data=fresh(); save(); draw(); }
@@ -108,7 +112,7 @@ export function openBuilder(root, {onExit,onPlay}) {
       onPlay(toSet({...p,id:'preview',status:'pending'}),()=>openBuilder(root,{onExit,onPlay}));
     }
   };
-  draw(); return ()=>{dead=true; root.onclick=null;};
+  draw(); return ()=>{dead=true; stopMercury(); root.onclick=null;};
 }
 function showPublished(root,id,{onExit,onPlay}) {
   const link=shareUrl(id);

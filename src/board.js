@@ -74,7 +74,7 @@ export async function submitResult(r) {
 const SORTS = { points: (a, b) => b.points - a.points, tests: (a, b) => b.tests - a.tests || b.points - a.points, timeMs: (a, b) => b.timeMs - a.timeMs || b.points - a.points };
 export function openBoard(root, { onExit, onNick }) {
   root.hidden = false;
-  let sort = 'points', data = null, me = null, err = false;
+  let sort = 'points', data = null, me = null, err = false, dead = false;
   root.innerHTML = `
   <div class="board">
     <section class="board-earth" aria-hidden="true"><canvas id="earth"></canvas>
@@ -122,7 +122,7 @@ export function openBoard(root, { onExit, onNick }) {
     err = false; draw();
     try { [data, me] = await Promise.all([lb.top(100), store.get().nickOk ? lb.me().catch(() => null) : null]); }
     catch { err = true; }
-    if (root.isConnected) draw();
+    if (!dead && root.isConnected) draw();
   }
   root.onclick = (e) => {
     const b = e.target.closest('button'); if (!b) return;
@@ -134,5 +134,5 @@ export function openBoard(root, { onExit, onNick }) {
   const key = (e) => { if (e.key === 'Escape') onExit(); };
   document.addEventListener('keydown', key);
   draw(); load();
-  return () => { stopEarth(); document.removeEventListener('keydown', key); };
+  return () => { dead = true; stopEarth(); document.removeEventListener('keydown', key); };
 }

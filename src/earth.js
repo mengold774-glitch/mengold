@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { leasePlanet } from './planet-renderer.js';
 // Пиксельная 3D-Земля в стиле Сатурна: дизеринг Байера, бумага/чернила, лайм на ночной стороне.
 const PAPER = 'vec3(0.961,0.961,0.941)';
 const COMMON = `
@@ -8,8 +9,7 @@ float b8(vec2 a){ return b4(.5*a)*.25+b2(a); }
 const vec3 L = normalize(vec3(-0.7,0.42,0.58));
 `;
 export function initEarth(canvas, base = './') {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, powerPreference: 'low-power' });
-  renderer.setPixelRatio(1); renderer.setClearColor(0x000000, 0);
+  const renderer = leasePlanet(canvas, 'earth');
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(16, 1, 1, 100); camera.position.set(0, 0, 30);
   const land = new THREE.TextureLoader().load(base + 'earth-land.png');
@@ -52,7 +52,7 @@ export function initEarth(canvas, base = './') {
   });
   const moon = new THREE.Mesh(new THREE.SphereGeometry(0.17, 20, 14), moonMat); orbit.add(moon);
 
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   let running = true, raf, last = performance.now(), t = 0;
   function layout() {
     const r = canvas.parentElement.getBoundingClientRect(); const W = Math.max(1, r.width), H = Math.max(1, r.height);
@@ -64,7 +64,7 @@ export function initEarth(canvas, base = './') {
   }
   function frame(now) {
     if (!running) return;
-    const dt = Math.min(0.05, (now - last) / 1000); last = now; t += reduce ? 0 : dt;
+    const dt = Math.min(0.05, (now - last) / 1000); last = now; t += reduce.matches ? 0 : dt;
     earth.rotation.y = t * 0.18 + 2.2; mat.uniforms.uT.value = t;
     moon.position.set(Math.cos(t * 0.35) * 1.75, Math.sin(t * 0.35) * 1.75, 0);
     renderer.render(scene, camera);
@@ -72,5 +72,7 @@ export function initEarth(canvas, base = './') {
   }
   const ro = new ResizeObserver(layout); ro.observe(canvas.parentElement);
   layout(); raf = requestAnimationFrame(frame);
-  return () => { running = false; cancelAnimationFrame(raf); ro.disconnect(); renderer.dispose(); mat.dispose(); land.dispose(); };
+  return () => { running = false; cancelAnimationFrame(raf); ro.disconnect(); renderer.release();
+    scene.traverse(o => { o.geometry?.dispose(); if(o.material) o.material.dispose(); });
+    land.dispose(); };
 }
