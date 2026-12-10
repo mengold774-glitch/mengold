@@ -1,0 +1,48 @@
+const D = {
+  ru: {
+    eyebrow: 'Квиз-орбита · Соц-пол · 150 вопросов',
+    cta: 'Начать Соц-пол',
+    orbit_hint: 'Выбери модуль на орбите или нажми на Сатурн',
+    questions: 'вопросов', best: 'рекорд', noBest: 'не пройден',
+    stat_played: 'Игр', stat_acc: 'Точность', stat_best: 'Рекорд', stat_mist: 'Ошибок на повтор',
+    lobby_mode: 'Режим', lobby_count: 'Вопросов', lobby_all: 'Все',
+    mode_round: 'Раунд', mode_round_d: 'Таймер, очки за скорость, серия, бонусы',
+    mode_train: 'Тренировка', mode_train_d: 'Без таймера, сразу видно объяснение',
+    start: 'Старт', back: 'Назад', exit: 'Выйти', next: 'Дальше', finish: 'Итоги',
+    correct: 'Верно', wrong: 'Мимо', timeout: 'Время вышло',
+    rightIs: 'Правильный ответ', streak: 'Серия', score: 'Очки',
+    pu_5050: '50/50', pu_time: '+15 с', pu_5050_d: 'Убрать два неверных', pu_time_d: 'Добавить 15 секунд',
+    res_title: 'Итоги раунда', res_acc: 'Точность', res_score: 'Очки', res_streak: 'Лучшая серия', res_time: 'Время',
+    res_again: 'Ещё раз', res_fix: 'Повторить ошибки', res_home: 'На орбиту', res_review: 'Разбор ошибок', res_flawless: 'Без ошибок. Орбита чиста.',
+    new_best: 'Новый рекорд', ranks: ['Стажёр', 'Курсант', 'Пилот', 'Штурман', 'Капитан', 'Командор'],
+    sound: 'Звук', hint_keys: 'Клавиши 1-5 выбирают ответ, Enter идёт дальше',
+    confirm_exit: 'Выйти из квиза? Прогресс раунда пропадёт.', yes: 'Выйти', stay: 'Остаться',
+    mistakes_title: 'Работа над ошибками', mistakes_desc: 'Вопросы, на которых ты ошибался',
+    empty: 'Пока пусто',
+  },
+  kk: {
+    eyebrow: 'Квиз-орбита · Әлеум-саяс · 150 сұрақ',
+    cta: 'Әлеум-саясты бастау',
+    orbit_hint: 'Орбитадағы модульді таңда немесе Сатурнды бас',
+    questions: 'сұрақ', best: 'рекорд', noBest: 'өтілмеген',
+    stat_played: 'Ойын', stat_acc: 'Дәлдік', stat_best: 'Рекорд', stat_mist: 'Қайталауға қате',
+    lobby_mode: 'Режим', lobby_count: 'Сұрақ саны', lobby_all: 'Барлығы',
+    mode_round: 'Раунд', mode_round_d: 'Таймер, жылдамдыққа ұпай, серия, бонус',
+    mode_train: 'Жаттығу', mode_train_d: 'Таймерсіз, түсініктеме бірден көрінеді',
+    start: 'Бастау', back: 'Артқа', exit: 'Шығу', next: 'Әрі қарай', finish: 'Қорытынды',
+    correct: 'Дұрыс', wrong: 'Қате', timeout: 'Уақыт бітті',
+    rightIs: 'Дұрыс жауап', streak: 'Серия', score: 'Ұпай',
+    pu_5050: '50/50', pu_time: '+15 с', pu_5050_d: 'Екі қате жауапты алып тастау', pu_time_d: '15 секунд қосу',
+    res_title: 'Раунд қорытындысы', res_acc: 'Дәлдік', res_score: 'Ұпай', res_streak: 'Үздік серия', res_time: 'Уақыт',
+    res_again: 'Тағы бір рет', res_fix: 'Қателерді қайталау', res_home: 'Орбитаға', res_review: 'Қателер талдауы', res_flawless: 'Қатесіз. Орбита таза.',
+    new_best: 'Жаңа рекорд', ranks: ['Тәжірибеші', 'Курсант', 'Ұшқыш', 'Штурман', 'Капитан', 'Командор'],
+    sound: 'Дыбыс', hint_keys: '1-5 пернелері жауапты таңдайды, Enter әрі қарай',
+    confirm_exit: 'Квизден шығасың ба? Раунд прогрессі жоғалады.', yes: 'Шығу', stay: 'Қалу',
+    mistakes_title: 'Қателермен жұмыс', mistakes_desc: 'Қателескен сұрақтарың',
+    empty: 'Әзірге бос',
+  },
+};
+let ui = 'ru';
+export const setUi = (l) => { ui = l === 'kk' ? 'kk' : 'ru'; document.documentElement.lang = ui === 'kk' ? 'kk' : 'ru'; };
+export const t = (k) => D[ui][k] ?? D.ru[k] ?? k;
+export const getUi = () => ui;
