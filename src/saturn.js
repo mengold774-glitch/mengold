@@ -62,13 +62,19 @@ export function initSaturn({ stage, canvas, back, front, items, onHover }) {
   let W = 1, H = 1, unit = 150, R = 3.5, tilt = 0.38, rx = 1, ry = 1, cw = 150, ch = 70;
   let speed = reduce ? 0 : 0.13, speedTarget = speed, phase = 0, hoverCard = false, running = true, raf, last = performance.now();
   let mx = 0, my = 0, smx = 0, smy = 0;
-  const state = items.map((it, i) => ({ ...it, a: (i / items.length) * Math.PI * 2, front: null }));
+  let state = [];
+  function setItems(next) {
+  state.forEach(s => s.el.remove());
+  hoverCard = false;
+  state = next.map((it, i) => ({ ...it, a: (i / next.length) * Math.PI * 2, front: null }));
   state.forEach((s) => {
     s.el.addEventListener('pointerenter', () => { hoverCard = true; onHover?.(s.id); });
     s.el.addEventListener('pointerleave', () => { hoverCard = false; onHover?.(null); });
     s.el.addEventListener('focus', () => { hoverCard = true; });
     s.el.addEventListener('blur', () => { hoverCard = false; });
   });
+  }
+  setItems(items);
 
   function layout() {
     const r = stage.getBoundingClientRect(); W = r.width; H = r.height;
@@ -117,6 +123,7 @@ export function initSaturn({ stage, canvas, back, front, items, onHover }) {
   new ResizeObserver(layout).observe(stage);
   layout(); raf = requestAnimationFrame(frame);
   return {
+    setItems,
     relayout: layout,
     pause() { running = false; cancelAnimationFrame(raf); },
     resume() { if (!running) { running = true; last = performance.now(); raf = requestAnimationFrame(frame); } },

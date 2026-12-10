@@ -24,7 +24,7 @@ export function lt(obj, field, idx) {
 }
 const setTitle = (s) => (getUi() === 'kk' ? s.kk : s.ru);
 const setDesc = (s) => (getUi() === 'kk' ? s.descKk : s.descRu);
-export const poolFor = (set) => (set.id === 'fix' ? QUESTIONS.filter((q) => store.get().wrong.includes(q.id)) : QUESTIONS.filter(set.filter));
+export const poolFor = (set) => set.questions || (set.id === 'fix' ? QUESTIONS.filter((q) => store.get().wrong.includes(q.id)) : QUESTIONS.filter(set.filter));
 const fmtTime = (ms) => { const s = Math.round(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
 export function openLobby(root, set, { onExit, onStart }) {
@@ -43,6 +43,7 @@ export function openLobby(root, set, { onExit, onStart }) {
         <p class="eyebrow">MenGold · ${total} ${t('questions')}</p>
         <h1 class="pix big">${esc(setTitle(set))}</h1>
         <p class="lead">${esc(setDesc(set))}</p>
+        ${set.notice ? `<p class="custom-notice">${esc(set.notice)}</p>` : ''}
         <div class="field"><span class="label">${t('lobby_mode')}</span>
           <div class="choice">
             <button class="opt ${mode === 'round' ? 'on' : ''}" data-mode="round"><b>${t('mode_round')}</b><small>${t('mode_round_d')}</small></button>
@@ -72,7 +73,7 @@ export function openLobby(root, set, { onExit, onStart }) {
 export function playGame(root, { set, count, mode }, { onExit, onReplay, onFix, onSubmit, onBoard }) {
   const round = mode === 'round';
   const pool = shuffle(poolFor(set)).slice(0, count);
-  const items = pool.map((q) => ({ q, order: shuffle([0, 1, 2, 3, 4]) }));
+  const items = pool.map((q) => ({ q, order: shuffle(q.ru.o.map((_, i) => i)) }));
   const S = { i: 0, score: 0, streak: 0, bestStreak: 0, correct: 0, res: [], fifty: 1, time: 1, locked: false, t0: performance.now(), deadline: 0, limit: 0, raf: 0, started: 0 };
   let dead = false;
 
@@ -82,7 +83,7 @@ export function playGame(root, { set, count, mode }, { onExit, onReplay, onFix, 
   function renderQ() {
     const { q, order } = cur();
     S.locked = false; S.limit = qTime(q) * 1000; S.started = performance.now(); S.deadline = S.started + S.limit; S.hidden = [];
-    const mod = MOD[q.m][getUi() === 'kk' ? 1 : 0];
+    const mod = MOD[q.m]?.[getUi() === 'kk' ? 1 : 0] || setTitle(set);
     root.innerHTML = `
     <div class="play ${round ? '' : 'train'}">
       <div class="hud">
@@ -99,7 +100,7 @@ export function playGame(root, { set, count, mode }, { onExit, onReplay, onFix, 
         ${order.map((oi, k) => `<button class="ans" data-oi="${oi}" data-k="${k}"><span class="key">${k + 1}</span><span class="atext">${lt(q, 'o', oi)}</span></button>`).join('')}
       </div>
       ${round ? `<div class="pu">
-        <button class="pu-btn" data-pu="fifty" ${S.fifty ? '' : 'disabled'}><b>${t('pu_5050')}</b><small>${t('pu_5050_d')}</small></button>
+        <button class="pu-btn" data-pu="fifty" ${S.fifty && q.ru.o.length > 2 ? '' : 'disabled'}><b>${t('pu_5050')}</b><small>${t('pu_5050_d')}</small></button>
         <button class="pu-btn" data-pu="time" ${S.time ? '' : 'disabled'}><b>${t('pu_time')}</b><small>${t('pu_time_d')}</small></button></div>` : ''}
       <div class="sheet" id="sheet" hidden aria-live="polite"></div>
     </div>`;
@@ -158,7 +159,7 @@ export function playGame(root, { set, count, mode }, { onExit, onReplay, onFix, 
   function usePu(kind) {
     if (S.locked || !S[kind]) return; S[kind]--; sfx.power();
     if (kind === 'fifty') {
-      const { q } = cur(); const wrong = shuffle(root.querySelectorAll('.ans')).filter((b) => +b.dataset.oi !== q.a).slice(0, 2);
+      const { q } = cur(); const wrong = shuffle(root.querySelectorAll('.ans')).filter((b) => +b.dataset.oi !== q.a).slice(0, Math.min(2, q.ru.o.length - 2));
       wrong.forEach((b) => { b.disabled = true; b.classList.add('gone'); });
     } else { S.deadline += 15000; S.limit += 15000; }
     root.querySelector(`[data-pu=${kind}]`).disabled = true;
@@ -178,7 +179,7 @@ export function playGame(root, { set, count, mode }, { onExit, onReplay, onFix, 
     const prevBest = st.best[set.id]; const key = round ? S.score : acc;
     const isBest = !prevBest || prevBest.mode !== mode ? true : key > prevBest.v;
     const bestObj = (!prevBest || key > prevBest.v || prevBest.mode !== mode) ? { v: key, acc, mode } : prevBest;
-    let wrong = new Set(st.wrong); S.res.forEach((r) => (r.ok ? wrong.delete(r.id) : wrong.add(r.id)));
+    let wrong = new Set(st.wrong); if (!set.custom) S.res.forEach((r) => (r.ok ? wrong.delete(r.id) : wrong.add(r.id)));
     store.set({ played: st.played + 1, answered: st.answered + total, correct: st.correct + S.correct, best: { ...st.best, [set.id]: bestObj }, wrong: [...wrong] });
     sfx.win();
     const timeMs = Math.round(performance.now() - S.t0);
@@ -194,7 +195,7 @@ export function playGame(root, { set, count, mode }, { onExit, onReplay, onFix, 
   function renderResult({ acc, total, isBest, timeMs }) {
     const ranks = t('ranks'); const ri = acc >= 95 ? 5 : acc >= 82 ? 4 : acc >= 70 ? 3 : acc >= 55 ? 2 : acc >= 40 ? 1 : 0;
     const wrongs = S.res.filter((r) => !r.ok);
-    const byId = Object.fromEntries(QUESTIONS.map((q) => [q.id, q]));
+    const byId = Object.fromEntries(poolFor(set).map((q) => [q.id, q]));
     const C = 2 * Math.PI * 52;
     root.innerHTML = `
     <div class="result">
@@ -212,9 +213,10 @@ export function playGame(root, { set, count, mode }, { onExit, onReplay, onFix, 
           <div><dt>${t('res_time')}</dt><dd>${fmtTime(timeMs)}</dd></div>
         </dl>
         ${onSubmit ? `<p class="lb-line" id="lbLine"><span>${t('lb_sending')}</span><button class="mini lb-open" data-act="board">${t('board')} →</button></p>` : ''}
+        ${set.notice && !onSubmit ? `<p class="custom-notice">${esc(set.notice)}</p>` : ''}
         <div class="row wrap">
           <button class="cta" data-act="again">↻ ${t('res_again')}</button>
-          ${wrongs.length ? `<button class="ghost" data-act="fix">${t('res_fix')} (${store.get().wrong.length})</button>` : ''}
+          ${wrongs.length && !set.custom ? `<button class="ghost" data-act="fix">${t('res_fix')} (${store.get().wrong.length})</button>` : ''}
           <button class="ghost" data-act="home">${t('res_home')}</button>
         </div>
         <h3 class="review-h">${t('res_review')}</h3>

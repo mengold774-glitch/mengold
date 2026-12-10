@@ -28,6 +28,10 @@
   </header>
 
   <section class="stage" id="stage" aria-label="Орбита квизов">
+    <div class="orbit-telemetry" aria-hidden="true"><span class="signal-dot"></span> <span id="signalText">Новый сигнал: твой квиз</span><span class="signal-coords">MG / 07.24</span></div>
+    <div class="shooting-star" aria-hidden="true"></div>
+    <button class="orbit-spark-btn" id="orbitSpark" aria-label="Зажечь орбиту">✦</button>
+    <div class="orbit-burst" id="orbitBurst" aria-hidden="true"></div>
     <div class="layer back" id="layerBack">
       <div class="wordmark pix" aria-hidden="true">MENGOLD</div>
     </div>
@@ -41,6 +45,7 @@
     <div class="hero-copy">
       <p class="eyebrow" id="eyebrow"></p>
       <button class="cta" id="mainCta"></button>
+      <div class="home-create"><button class="ghost" id="createQuizBtn">+ Создать квиз</button><button class="mini" id="communityBtn">Квизы игроков ↗</button></div>
     </div>
     <dl class="stats" id="homeStats"></dl>
   </footer>

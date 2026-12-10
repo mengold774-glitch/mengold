@@ -1,4 +1,5 @@
 import './style.css';
+import './community.css';
 import { initStars } from './stars.js';
 import { initSaturn } from './saturn.js';
 import { SETS, QUESTIONS } from './modules/socpol/config.js';
@@ -7,14 +8,19 @@ import { setUi, t } from './i18n.js';
 import { store } from './store.js';
 import { sfx } from './audio.js';
 import { openNick, openBoard, submitResult } from './board.js';
+import { openBuilder, openCommunity, toSet, ct } from './community.js';
+import { community } from './net.js';
 
 const $ = (s) => document.querySelector(s);
 const overlay = $('#overlay'), home = $('#home');
 const setName = (s) => (store.get().lang === 'kk' ? s.kk : s.ru);
 const uiLang = () => (store.get().lang === 'kk' ? 'kk' : 'ru');
+const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
 
 const stars = initStars($('#stars'));
 let saturn, cleanup = () => {};
+let communitySets = [];
+const allSets = () => [...SETS, ...communitySets];
 const fixSet = () => ({ id: 'fix', glyph: 'link', ru: 'Работа над ошибками', kk: 'Қателермен жұмыс', descRu: 'Вопросы, на которых ты ошибался', descKk: 'Қателескен сұрақтарың', filter: () => true, defaultCount: 20, time: 25 });
 
 function best(set) {
@@ -22,11 +28,11 @@ function best(set) {
   return `${t('best')} ${b.mode === 'round' ? b.v : b.acc + '%'}`;
 }
 function buildCards() {
-  const cards = SETS.map((s) => {
+  const cards = allSets().map((s) => {
     const el = document.createElement('button');
     el.className = 'orbit-card'; el.dataset.id = s.id; if (s.main) el.classList.add('main');
     const n = s.fixedCount || poolFor(s).length;
-    el.innerHTML = `<span class="oc-glyph">${glyphSvg(s.glyph, 4)}</span><span class="oc-body"><b class="pix oc-title">${setName(s)}</b><small class="oc-meta">${n} ${t('questions')}</small><small class="oc-best">${best(s)}</small></span>`;
+    el.innerHTML = `<span class="oc-glyph">${glyphSvg(s.glyph, 4)}</span><span class="oc-body"><b class="pix oc-title">${esc(setName(s))}</b><small class="oc-meta">${n} ${t('questions')}</small><small class="oc-best">${best(s)}</small></span>`;
     el.addEventListener('click', () => openSet(s));
     return { id: s.id, el };
   });
@@ -44,6 +50,11 @@ function renderChrome() {
   $('#nickBtn').innerHTML = `<span class="nb-dot" aria-hidden="true"></span><span class="nb-name">${(st.nick || '').replace(/[&<>"]/g, '')}</span>`;
   $('#nickBtn').setAttribute('aria-label', t('nick_change'));
   $('#boardBtn').innerHTML = `${glyphSvg('cup', 3)}<span class="bb-l">${t('board')}</span>`;
+  $('#createQuizBtn').textContent = `+ ${ct('create')}`;
+  $('#communityBtn').textContent = `${ct('library')} ↗`;
+  $('#signalText').textContent = uiLang() === 'kk' ? 'Жаңа сигнал: сенің квизің' : 'Новый сигнал: твой квиз';
+  $('#orbitSpark').setAttribute('aria-label', uiLang() === 'kk' ? 'Орбитаны жарқырату' : 'Зажечь орбиту');
+  $('#orbitSpark').title = $('#orbitSpark').getAttribute('aria-label');
   const acc = st.answered ? Math.round((st.correct / st.answered) * 100) + '%' : '·';
   const bests = Object.values(st.best).filter((b) => b.mode === 'round').map((b) => b.v);
   $('#homeStats').innerHTML = `
@@ -52,7 +63,7 @@ function renderChrome() {
     <div><dt>${t('stat_best')}</dt><dd>${bests.length ? Math.max(...bests) : '·'}</dd></div>
     ${st.wrong.length ? `<div><dt>${t('stat_mist')}</dt><dd><button class="mini" id="fixBtn">${st.wrong.length} ↻</button></dd></div>` : ''}`;
   document.querySelectorAll('.orbit-card').forEach((el) => {
-    const s = SETS.find((x) => x.id === el.dataset.id);
+    const s = allSets().find((x) => x.id === el.dataset.id);
     el.querySelector('.oc-title').textContent = setName(s); el.querySelector('.oc-meta').textContent = `${s.fixedCount || poolFor(s).length} ${t('questions')}`; el.querySelector('.oc-best').textContent = best(s);
   });
 }
@@ -61,11 +72,38 @@ function show(view) { // view: 'home' | 'overlay'
   if (view === 'overlay') { overlay.hidden = false; home.setAttribute('inert', ''); saturn?.pause(); stars.pause(); document.body.classList.add('in-quiz'); }
   else { cleanup(); cleanup = () => {}; overlay.hidden = true; overlay.innerHTML = ''; overlay.onclick = null; home.removeAttribute('inert'); saturn?.resume(); stars.resume(); document.body.classList.remove('in-quiz'); renderChrome(); }
 }
-function openSet(set) {
+function openSet(set, returnTo) {
   sfx.click(); cleanup(); show('overlay');
-  const run = (cfg) => { cleanup(); cleanup = playGame(overlay, cfg, { onExit: () => show('home'), onReplay: (c) => run(c), onFix: () => openSet(fixSet()), onSubmit: submitResult, onBoard: () => openBoardView() }); overlay.scrollTop = 0; };
-  cleanup = openLobby(overlay, set, { onExit: () => show('home'), onStart: (cfg) => { cleanup(); run(cfg); } });
+  const exit = returnTo || (() => show('home'));
+  const run = (cfg) => { cleanup(); cleanup = playGame(overlay, cfg, { onExit: exit, onReplay: (c) => run(c), onFix: () => openSet(fixSet()), onSubmit: set.custom && !set.approved ? null : submitResult, onBoard: () => openBoardView() }); overlay.scrollTop = 0; };
+  cleanup = openLobby(overlay, set, { onExit: exit, onStart: (cfg) => { cleanup(); run(cfg); } });
 }
+function builderView() {
+  cleanup(); show('overlay');
+  cleanup = openBuilder(overlay, { onExit: () => show('home'), onPlay: (id) => typeof id === 'string' ? openShared(id) : openSet(id, builderView) });
+  overlay.scrollTop = 0;
+}
+function communityView() {
+  cleanup(); show('overlay');
+  cleanup = openCommunity(overlay, { onExit: () => show('home'), onPlay: openShared, onCreate: builderView });
+  overlay.scrollTop = 0;
+}
+let sharedSeq = 0;
+async function openShared(id) {
+  const seq = ++sharedSeq;
+  cleanup(); show('overlay'); overlay.innerHTML = `<div class="lobby"><p class="lead">${ct('loading')}</p></div>`;
+  try {
+    const q = await community.get(id); if(seq !== sharedSeq) return;
+    if(!q) throw Error('not_found');
+    const set = toSet(q); set.notice = ct(set.approved ? 'verified' : 'unapproved'); openSet(set);
+  } catch {
+    if(seq !== sharedSeq) return;
+    overlay.innerHTML = `<div class="lobby"><div class="lobby-card"><h1 class="pix big">${ct('unavailable')}</h1><button class="cta" id="sharedBack">${ct('back')}</button></div></div>`;
+    overlay.querySelector('#sharedBack').onclick = () => show('home');
+  }
+}
+function sharedFromHash() { const m=location.hash.match(/^#quiz=([^&]+)$/); if(m) {try {return decodeURIComponent(m[1]);} catch {}} return null; }
+function enter() { const id = sharedFromHash(); id ? openShared(id) : show('home'); }
 
 function openBoardView() {
   sfx.click(); cleanup(); show('overlay');
@@ -89,9 +127,31 @@ document.addEventListener('click', (e) => {
   if (e.target.closest('#soundBtn')) { store.set({ sound: !store.get().sound }); renderChrome(); sfx.click(); }
   if (e.target.closest('#fixBtn')) openSet(fixSet());
   if (e.target.closest('#boardBtn')) openBoardView();
+  if (e.target.closest('#createQuizBtn')) builderView();
+  if (e.target.closest('#communityBtn')) communityView();
+  if (e.target.closest('#orbitSpark')) {
+    const burst=$('#orbitBurst'); burst.replaceChildren(); sfx.power();
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches) for(let i=0;i<20;i++){
+      const spark=document.createElement('i'), a=i/20*Math.PI*2, r=Math.min(innerWidth*.34,360)+(i%3)*Math.min(innerWidth*.08,80);
+      spark.style.setProperty('--sx',`${Math.cos(a)*r}px`); spark.style.setProperty('--sy',`${Math.sin(a)*r}px`);
+      spark.style.setProperty('--delay',`${(i%4)*45}ms`); burst.append(spark);
+    }
+    $('#signalText').textContent=uiLang()==='kk'?'Орбита сен үшін жарқырайды!':'Эта орбита сияет для тебя!';
+    setTimeout(()=>{burst.replaceChildren();renderChrome();},1700);
+  }
   if (e.target.closest('#nickBtn')) { sfx.click(); openNickView(false); }
 });
 document.querySelector('.brand').addEventListener('click', (e) => e.preventDefault());
 document.body.classList.add('ready');
-if (!store.get().nick) openNickView(true);
+if (!store.get().nick) openNickView(true, enter); else if(sharedFromHash()) enter();
+window.addEventListener('hashchange', () => {if(store.get().nick) enter();});
+// Approved community quizzes alone can join the Saturn orbit.
+community.approved().then(async rows => {
+  const quizzes = await Promise.all(rows.slice(0, 4).map(q => community.get(q.id)));
+  communitySets = quizzes.filter(Boolean).map(toSet);
+  if (!communitySets.length) return;
+  saturn.setItems(buildCards());
+  if(!overlay.hidden) saturn.pause();
+  renderChrome();
+}).catch(()=>{});
 console.info(`MenGold: ${QUESTIONS.length} questions loaded`);

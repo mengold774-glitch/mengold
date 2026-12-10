@@ -24,3 +24,9 @@ export const lb = {
   me: () => call('query', 'leaderboard:me', { token: token() }),
 };
 export const NICK_RE = /^[\p{L}\p{N}_.\- ]{3,16}$/u;
+export const community = {
+  create: (quiz) => call('mutation', 'community:create', { token: token(), ...quiz }),
+  get: (id) => call('query', 'community:get', { id }),
+  approved: () => call('query', 'community:approved', {}),
+  mine: () => call('query', 'community:mine', { token: token() }),
+};
