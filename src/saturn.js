@@ -62,6 +62,13 @@ export function initSaturn({ stage, canvas, back, front, items, onHover }) {
   let W = 1, H = 1, unit = 150, R = 3.5, tilt = 0.38, rx = 1, ry = 1, cw = 150, ch = 70;
   let speed = reduce.matches ? 0 : 0.13, speedTarget = speed, phase = 0, hoverCard = false, running = true, raf, last = performance.now();
   let mx = 0, my = 0, smx = 0, smy = 0;
+  let introTarget = 0, introMix = 0, introFlight = null;
+  function setIntro(value, immediate = false) {
+    introTarget = value ? 1 : 0;
+    if (immediate || reduce.matches) { introMix = introTarget; introFlight = null; }
+    else introFlight = { from: introMix, start: performance.now() };
+    layout();
+  }
   let state = [];
   function setItems(next) {
   state.forEach(s => s.el.remove());
@@ -108,12 +115,31 @@ export function initSaturn({ stage, canvas, back, front, items, onHover }) {
   function frame(now) {
     if (!running) return;
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (reduce.matches) { introMix = introTarget; introFlight = null; }
+    else if (introFlight) {
+      const p = Math.min(1, (now - introFlight.start) / 1100);
+      const ease = p * p * (3 - 2 * p);
+      introMix = introFlight.from + (introTarget - introFlight.from) * ease;
+      if (p === 1) introFlight = null;
+    }
     speedTarget = reduce.matches ? 0 : hoverCard ? 0 : 0.13;
     speed += (speedTarget - speed) * Math.min(1, dt * 4);
     phase += speed * dt;
     smx += (mx - smx) * Math.min(1, dt * 3); smy += (my - smy) * Math.min(1, dt * 3);
     planet.rotation.y += dt * (reduce.matches ? 0 : 0.22); planet.rotation.z = 0.2;
-    system.rotation.y = smx * 0.35; system.rotation.x = smy * 0.18;
+    system.rotation.y = reduce.matches ? 0 : smx * 0.35 * (1 - introMix);
+    system.rotation.x = reduce.matches ? 0 : smy * 0.18 * (1 - introMix);
+    // A low, off-axis view across the rings, then a real camera flight home.
+    // View offset places Saturn in the scene's open right side on desktop.
+    const narrow = W < 900;
+    const drift = reduce.matches ? 0 : Math.sin(now * .00025) * .5;
+    camera.position.set(introMix * (6 + drift), introMix * -6, 30 - introMix * 7);
+    camera.lookAt(0, 0, 0);
+    const zoom = 1 + introMix * (narrow ? .6 : .8);
+    camera.zoom = zoom;
+    camera.setViewOffset(W, H, -W * (narrow ? .04 : .25) * introMix, 0, W, H);
+    camera.updateProjectionMatrix();
+    canvas.dataset.introMix = introMix.toFixed(3);
     planetMat.uniforms.uHover.value += ((hoverCard ? 1 : 0) - planetMat.uniforms.uHover.value) * Math.min(1, dt * 5);
     renderer.render(scene, camera);
     state.forEach((s) => place(s, s.a + phase));
@@ -124,6 +150,7 @@ export function initSaturn({ stage, canvas, back, front, items, onHover }) {
   layout(); raf = requestAnimationFrame(frame);
   return {
     setItems,
+    setIntro,
     relayout: layout,
     pause() { running = false; cancelAnimationFrame(raf); },
     resume() { renderer.activate(); layout(); if (!running) { running = true; last = performance.now(); raf = requestAnimationFrame(frame); } },

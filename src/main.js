@@ -1,6 +1,8 @@
 import './style.css';
 import './community.css';
 import './planet-flight.css';
+import './intro.css';
+import { initIntro } from './intro.js';
 import { travelTo } from './planet-renderer.js';
 import { initStars } from './stars.js';
 import { initSaturn } from './saturn.js';
@@ -20,7 +22,7 @@ const uiLang = () => (store.get().lang === 'kk' ? 'kk' : 'ru');
 const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
 
 const stars = initStars($('#stars'));
-let saturn, cleanup = () => {};
+let saturn, intro, cleanup = () => {};
 let communitySets = [];
 const allSets = () => [...SETS, ...communitySets];
 const fixSet = () => ({ id: 'fix', glyph: 'link', ru: 'Работа над ошибками', kk: 'Қателермен жұмыс', descRu: 'Вопросы, на которых ты ошибался', descKk: 'Қателескен сұрақтарың', filter: () => true, defaultCount: 20, time: 25 });
@@ -43,6 +45,7 @@ function buildCards() {
 
 function renderChrome() {
   setUi(uiLang());
+  intro?.render();
   const st = store.get();
   $('#eyebrow').textContent = t('eyebrow');
   $('#mainCta').innerHTML = `<span aria-hidden="true">▶</span> ${t('cta')}`;
@@ -75,6 +78,7 @@ function show(view) { // view: 'home' | 'overlay'
   else { travelTo('saturn'); cleanup(); cleanup = () => {}; overlay.hidden = true; overlay.innerHTML = ''; overlay.onclick = null; home.removeAttribute('inert'); saturn?.resume(); stars.resume(); document.body.classList.remove('in-quiz'); renderChrome(); }
 }
 function openSet(set, returnTo) {
+  if (!store.get().nick) return openNickView(true, () => openSet(set, returnTo));
   sfx.click(); cleanup(); show('overlay');
   const exit = returnTo || (() => show('home'));
   const run = (cfg) => { cleanup(); cleanup = playGame(overlay, cfg, { onExit: exit, onReplay: (c) => run(c), onFix: () => openSet(fixSet()), onSubmit: set.custom && !set.approved ? null : submitResult, onBoard: () => openBoardView() }); overlay.scrollTop = 0; };
@@ -82,6 +86,7 @@ function openSet(set, returnTo) {
   overlay.scrollTop = 0;
 }
 function builderView({scrollTop=0}={}) {
+  if (!store.get().nick) return openNickView(true, () => builderView({scrollTop}));
   travelTo('mercury'); cleanup(); show('overlay');
   cleanup = openBuilder(overlay, { onBoard: openBoardView, onExit: () => show('home'), onPlay: (id) => {
     const position=overlay.scrollTop;
@@ -113,6 +118,7 @@ function sharedFromHash() { const m=location.hash.match(/^#quiz=([^&]+)$/); if(m
 function enter() { const id = sharedFromHash(); id ? openShared(id) : show('home'); }
 
 function openBoardView() {
+  if (!store.get().nick) return openNickView(true, openBoardView);
   travelTo('earth'); sfx.click(); cleanup(); show('overlay');
   cleanup = openBoard(overlay, { onExit: () => show('home'), onNick: () => openNickView(false, openBoardView) });
 }
@@ -126,6 +132,7 @@ function openNickView(first, after) {
 setUi(uiLang());
 const items = buildCards();
 saturn = initSaturn({ stage: $('#stage'), canvas: $('#saturn'), back: $('#layerBack'), front: $('#layerFront'), items });
+intro = initIntro({ home, saturn, store, onBoard: openBoardView, onCreate: builderView });
 renderChrome();
 $('#mainCta').addEventListener('click', () => openSet(SETS[0]));
 $('#saturnHit').addEventListener('click', () => openSet(SETS[0]));
@@ -150,8 +157,13 @@ document.addEventListener('click', (e) => {
 });
 document.querySelector('.brand').addEventListener('click', (e) => e.preventDefault());
 document.body.classList.add('ready');
-if (!store.get().nick) openNickView(true, enter); else if(sharedFromHash()) enter();
-window.addEventListener('hashchange', () => {if(store.get().nick) enter();});
+if (sharedFromHash()) {
+  if (!store.get().nick) openNickView(true, enter); else enter();
+} else if (!location.hash && !store.get().introSeen && !store.get().nick) intro.show();
+window.addEventListener('hashchange', () => {
+  intro.dismiss({ focus: false });
+  if (!store.get().nick && sharedFromHash()) openNickView(true, enter); else enter();
+});
 // Approved community quizzes alone can join the Saturn orbit.
 community.approved().then(async rows => {
   const quizzes = await Promise.all(rows.slice(0, 4).map(q => community.get(q.id)));

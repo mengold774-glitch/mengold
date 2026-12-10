@@ -1,0 +1,84 @@
+/* First arrival: the actual Saturn fills the scene; type occupies its dark side. */
+.intro-skip{font-size:var(--f2);color:var(--mute);padding:10px 4px;min-height:44px}
+.intro-skip:hover{color:var(--paper)}
+.intro{position:absolute;inset:0;pointer-events:none;z-index:4}
+.intro button,.intro nav{pointer-events:auto}
+.intro-copy{position:absolute;left:clamp(24px,5vw,80px);top:19%;width:44%;max-width:610px}
+.intro-kicker{display:flex;align-items:center;gap:12px;color:var(--paper);font-size:var(--f2);margin-bottom:24px}
+.intro-kicker>span{color:var(--lime);font-size:20px}
+.intro h1{font-family:var(--txt);font-size:clamp(56px,6.3vw,96px);line-height:1.02;letter-spacing:-.055em;font-weight:750}
+.intro h1 em{font-style:normal;color:var(--lime)}
+.intro-description{max-width:360px;font-size:var(--f3);color:#b8b8c2;line-height:1.6;margin-top:24px;text-wrap:pretty}
+.intro-launch{display:flex;gap:24px;align-items:center;margin:32px 3px 0}
+.intro-launch .cta{gap:32px;min-height:52px}
+.intro-launch .cta>span{font:28px/1 var(--txt)}
+.intro-launch-note{font-size:var(--f1);color:var(--mute);line-height:1.7}
+.intro-planet-label{position:absolute;left:65%;top:76%;display:grid;gap:10px;font-size:var(--f1);color:var(--mute)}
+.intro-planet-label>span:first-child{font-family:var(--pix);font-size:10px;color:var(--paper)}
+.intro-planet-label i{height:1px;width:160px;background:var(--line);position:relative}
+.intro-planet-label i:before{content:"";position:absolute;width:5px;height:5px;left:0;top:-2px;background:var(--lime)}
+.intro-bottom{position:absolute;left:clamp(24px,5vw,80px);right:clamp(24px,5vw,80px);bottom:32px}
+.intro-note{display:flex;justify-content:space-between;color:var(--mute);font-size:var(--f1);margin-bottom:16px}
+.intro-note>span{color:var(--lime)}
+.intro-paths{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line)}
+.intro-paths button{display:flex;align-items:center;gap:16px;text-align:left;padding:20px 20px 0 0;min-width:0}
+.intro-paths button+button{padding-left:24px}
+.intro-index{font-family:var(--pix);font-size:10px;color:var(--mute)}
+.intro-paths b{display:block;font-size:var(--f3);font-weight:600}
+.intro-paths small{display:block;color:var(--mute);font-size:var(--f2);margin-top:4px}
+.intro-paths button>span:last-child{margin-left:auto;color:var(--mute);font-size:20px}
+.intro-paths button:hover b,.intro-paths button:hover>span:last-child{color:var(--lime)}
+.is-intro .top{position:relative;z-index:8}
+.is-intro .top-tools>#nickBtn,.is-intro .top-tools>#boardBtn,.is-intro .top-tools>#soundBtn{display:none}
+.is-intro .stage{position:absolute;inset:8% 0 15%;margin:0;pointer-events:none}
+.is-intro .layer,.is-intro .hero-foot,.is-intro .orbit-telemetry,.is-intro .orbit-spark-btn,.is-intro .shooting-star{visibility:hidden}
+.is-intro .brand-word{display:inline}
+/* The header remains in flow; the welcome scene can scroll on small/short screens. */
+@media(min-width:900px) and (max-height:780px){
+  .intro-copy{top:16%}
+  .intro h1{font-size:clamp(48px,5.3vw,72px)}
+  .intro-kicker{margin-bottom:16px}
+  .intro-description{margin-top:16px}
+  .intro-launch{margin-top:24px}
+}
+@media(min-width:900px) and (max-height:699px){
+  body:has(.is-intro){overflow-y:auto}
+  .home.is-intro{height:780px}
+}
+@media(max-width:899px){
+  body:has(.is-intro){overflow-y:auto}
+  .home.is-intro{height:auto;min-height:100dvh;display:block;padding:16px}
+  .is-intro .brand-word{font-size:11px}
+  .is-intro .brand{gap:8px}
+  .is-intro .brand img{height:30px}
+  .is-intro .top{flex-wrap:wrap;gap:8px}
+  .is-intro .top-tools{margin-left:auto}
+  .is-intro .seg button{min-height:32px}
+  .intro-skip{font-size:var(--f1);padding-right:0}
+  .is-intro .stage{inset:72px 0 auto;height:300px}
+  .is-intro .hero-foot{display:none}
+  .intro{position:relative;inset:auto;padding-top:260px;display:flex;flex-direction:column}
+  .intro-copy{position:relative;left:auto;right:auto;top:auto;width:auto;max-width:none;margin:0 8px}
+  .intro-kicker{font-size:var(--f1);margin-bottom:16px}
+  .intro h1{font-size:56px;line-height:1.02}
+  html[lang=kk] .intro h1{font-size:48px}
+  .intro-description{font-size:var(--f2);max-width:370px;margin-top:16px}
+  .intro-launch{margin-top:24px;gap:20px}
+  .intro-launch .cta{min-height:48px;gap:24px}
+  .intro-planet-label{left:8px;top:196px;gap:6px}
+  .intro-planet-label>span:first-child{font-size:8px}
+  .intro-planet-label i{width:88px}
+  .intro-planet-label>span:last-child{display:none}
+  .intro-bottom{position:relative;left:auto;right:auto;bottom:auto;margin:40px 8px 8px}
+  .intro-note{margin-bottom:12px}
+  .intro-paths{grid-template-columns:1fr}
+  .intro-paths button,.intro-paths button+button{padding:12px 0;border-bottom:1px solid var(--line);gap:16px}
+  .intro-paths b{font-size:var(--f2)}
+  .intro-paths small{font-size:var(--f1);margin-top:0}
+}
+@media(max-width:359px){
+  .is-intro .brand-word{display:none}
+  .intro h1{font-size:48px}
+  .intro-launch{gap:16px}
+  .intro-launch .cta{gap:16px;font-size:11px}
+}
