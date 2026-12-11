@@ -28,3 +28,19 @@ npm run preview -- --port 4173  # leave running in another terminal
 npm test
 ```
 Tests cover 1440px desktop and 390px mobile in RU / KK, normal navigation through all three planets, fast repeated navigation, form use during flights, draft retention, question add/remove, reduced motion and a single WebGL context. `TEST_URL` overrides the URL; `LIVE=1` reads the real leaderboard but still makes no mutations. The harness seeds a returning visitor's local nickname preference, not a backend player. Screenshots default to `/tmp/mercury-shots` (`SCREENSHOTS` overrides).
+
+
+## Культура и психология / Мәдениет және психология
+`src/modules/culture/questions.json`: 150 вопросов, 15 блоков по 10, только RU/KK
+из предоставленного DOCX. `a` — индекс буквы «Дұрыс жауап» исходного файла,
+не экспертная правка; варианты перемешивает существующий движок при старте игры.
+`why` пустое: объяснения не добавлялись. Четыре варианта сохранены там, где в
+источнике только A–D. `block` / `number` сохраняют адрес вопроса в документе
+(во втором вопросе блока 6 номер в файле пропущен; позиция между 1 и 3).
+`source-audit.json` содержит SHA-256 DOCX, диапазоны абзацев (с нуля, включая
+начальную таблицу), исходные ключи и число вариантов для проверки импорта.
+Новый набор не попадает в старые «Соц-пол» / «Блиц».
+
+`tests/module3.mjs` проверяет все 150 вопросов и ключей в RU и KK до результатов,
+а также RU+ҚАЗ, перемешивание, обратную связь, разбор ошибок и изоляцию наборов.
+Все обращения к API перехватываются фикстурами; тест не пишет в бэкенд.

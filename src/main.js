@@ -34,6 +34,7 @@ function best(set) {
 function buildCards() {
   const cards = allSets().map((s) => {
     const el = document.createElement('button');
+    el.title = setName(s);
     el.className = 'orbit-card'; el.dataset.id = s.id; if (s.main) el.classList.add('main');
     const n = s.fixedCount || poolFor(s).length;
     el.innerHTML = `<span class="oc-glyph">${glyphSvg(s.glyph, 4)}</span><span class="oc-body"><b class="pix oc-title">${esc(setName(s))}</b><small class="oc-meta">${n} ${t('questions')}</small><small class="oc-best">${best(s)}</small></span>`;
@@ -47,7 +48,8 @@ function renderChrome() {
   setUi(uiLang());
   intro?.render();
   const st = store.get();
-  $('#eyebrow').textContent = t('eyebrow');
+  const subjects = new Set(QUESTIONS.map(q => ['soc', 'pol', 'mix'].includes(q.m) ? 'socpol' : q.m)).size;
+  $('#eyebrow').textContent = t('eyebrow')(subjects, QUESTIONS.length);
   $('#mainCta').innerHTML = `<span aria-hidden="true">▶</span> ${t('cta')}`;
   $('#saturnHit').setAttribute('aria-label', t('cta'));
   $('#langSeg').innerHTML = [['ru', 'RU'], ['kk', 'ҚАЗ'], ['both', 'RU+ҚАЗ']].map(([v, l]) => `<button data-lang="${v}" aria-pressed="${st.lang === v}">${l}</button>`).join('');
@@ -69,7 +71,7 @@ function renderChrome() {
     ${st.wrong.length ? `<div><dt>${t('stat_mist')}</dt><dd><button class="mini" id="fixBtn">${st.wrong.length} ↻</button></dd></div>` : ''}`;
   document.querySelectorAll('.orbit-card').forEach((el) => {
     const s = allSets().find((x) => x.id === el.dataset.id);
-    el.querySelector('.oc-title').textContent = setName(s); el.querySelector('.oc-meta').textContent = `${s.fixedCount || poolFor(s).length} ${t('questions')}`; el.querySelector('.oc-best').textContent = best(s);
+    el.title = setName(s); el.querySelector('.oc-title').textContent = setName(s); el.querySelector('.oc-meta').textContent = `${s.fixedCount || poolFor(s).length} ${t('questions')}`; el.querySelector('.oc-best').textContent = best(s);
   });
 }
 
