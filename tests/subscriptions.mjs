@@ -34,6 +34,7 @@ try{
   assert.equal(await p.locator('.plan-buy').count(),2);
   assert.deepEqual(await p.locator('.plan-buy').evaluateAll(xs=>xs.map(x=>x.href)),['https://t.me/wernzer','https://t.me/wernzer']);
   assert.match(await p.locator('#memberCurrent').textContent(),tier==='plus'?/PLUS/:/FREE/);
+  assert.match(await p.locator('.membership-page .studio-head').textContent(),lang==='kk'?/ЖАЗЫЛЫМ/:/ПОДПИСКА/);
   assert.match(await p.locator('#memberPlans').textContent(),/300/);
   assert.match(await p.locator('#memberPlans').textContent(),/500/);
   await p.screenshot({path:`${out}/plans-${width}-${lang}.png`,fullPage:true});
