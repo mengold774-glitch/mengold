@@ -45,6 +45,28 @@ export const subscriptions={
     const newToken=[...bytes].map(b=>b.toString(16).padStart(2,'0')).join('');
     const result=await checked('subscriptions:restore',{code,newToken});
     localStorage.setItem(TK,newToken);
+    localStorage.removeItem('mengold.account');
+    localStorage.removeItem('mengold.cloudBase');
     return result;
   },
+};
+
+function resultChecked(result) {
+  if (result.ok === false) throw Object.assign(new Error(result.error), { code: result.error });
+  return result;
+}
+export const accounts = {
+  google: async (idToken, nick) => {
+    const result = resultChecked(await call('action', 'googleAccounts:signIn', {
+      idToken, token: token(), ...(nick ? { nick } : {}),
+    }));
+    // Never replace an existing bearer credential before server success.
+    localStorage.setItem(TK, result.token);
+    return result;
+  },
+  status: () => call('query', 'googleAccounts:status', { token: token() }),
+  signOut: () => call('mutation', 'googleAccounts:signOut', { token: token() }),
+  forget: () => localStorage.removeItem(TK),
+  load: () => call('query', 'progress:load', { token: token() }),
+  save: (data, baseRevision) => call('mutation', 'progress:save', { token: token(), data, baseRevision }).then(resultChecked),
 };

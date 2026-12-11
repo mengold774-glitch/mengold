@@ -4,5 +4,5 @@ let s;
 try { s = { ...def, ...JSON.parse(localStorage.getItem(K) || '{}') }; } catch { s = { ...def }; }
 export const store = {
   get: () => s,
-  set(patch) { s = { ...s, ...patch }; try { localStorage.setItem(K, JSON.stringify(s)); } catch {} },
+  set(patch) { s = { ...s, ...patch }; try { localStorage.setItem(K, JSON.stringify(s)); } catch {} document.dispatchEvent(new CustomEvent('storechange',{detail:patch})); },
 };

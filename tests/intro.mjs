@@ -10,7 +10,7 @@ const results = [];
 async function visit({ lang = 'ru', width = 1440, height = 1000, saved = {}, hash = '', reducedMotion = 'no-preference' } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height }, reducedMotion });
   await ctx.addInitScript(({ lang, saved }) => {
-    if (!localStorage.getItem('mengold.v1')) localStorage.setItem('mengold.v1', JSON.stringify({ lang, sound: false, ...saved }));
+    if (!localStorage.getItem('mengold.v1')) localStorage.setItem('mengold.v1', JSON.stringify({ lang, sound: false, entrySeen: true, ...saved }));
     window.__contexts = new Set();
     const orig = HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext = function (type, ...args) {

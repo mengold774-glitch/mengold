@@ -1,0 +1,84 @@
+/* Entry is its own scene, not a re-skin of the existing Saturn welcome. */
+.entry{position:fixed;inset:0;z-index:60;background:var(--ink);overflow-y:auto;isolation:isolate}
+.entry-scene{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.entry-scene .planet-canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+.entry-content{position:relative;z-index:1;min-height:100dvh;display:flex;flex-direction:column;padding:28px clamp(24px,5vw,80px) 24px}
+.entry-top{display:flex;justify-content:space-between;align-items:center;gap:20px}
+.entry-copy{width:48%;max-width:600px;margin:auto 0;padding:64px 0 72px}
+.entry-signal{display:flex;align-items:center;gap:12px;color:var(--paper);font-size:10px;letter-spacing:.15em}
+.entry-signal>span{width:6px;height:6px;background:var(--lime);box-shadow:0 0 14px var(--lime)}
+.entry h1{font-size:clamp(44px,5.8vw,84px);line-height:1.04;letter-spacing:-.05em;margin:28px 0 24px;font-weight:720}
+.entry h1 em{font-style:normal;color:var(--lime)}
+.entry-desc{font-size:18px;color:#b8b8c2;max-width:370px;line-height:1.6}
+.entry-auth{margin-top:32px;max-width:370px}
+.entry-google{width:100%;min-height:44px}
+.entry-google>button{display:flex;align-items:center;justify-content:center;gap:16px;width:100%;min-height:52px;background:var(--paper);color:var(--ink);border:3px solid var(--paper);font-weight:650;font-size:16px}
+.entry-google>button:disabled{cursor:not-allowed;opacity:.7}
+.entry-google b{font-size:22px;font-family:Arial,sans-serif}
+.entry-pending{font-size:12px;color:var(--mute);line-height:1.5;margin-top:12px}
+#entryStatus{font-size:14px;color:var(--lime);line-height:1.5}
+#entryStatus:not(:empty){margin:16px 0}
+#entryStatus[data-bad=true]{color:var(--red)}
+.entry-continue{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:52px;margin-top:16px;border:1px solid var(--line);background:var(--ink);padding:12px 16px;font-size:14px;font-weight:600}
+.entry-continue>span{font-size:24px;color:var(--lime)}
+.entry-continue:hover{background:var(--ink3);border-color:var(--lime)}
+.entry-preserve{display:flex;gap:16px;max-width:390px;margin-top:28px;font-size:12px;color:var(--mute);line-height:1.65}
+.entry-preserve b{color:var(--paper);font-weight:550}
+.entry-save-icon{font-size:28px;color:var(--lime);line-height:1.3}
+.entry-coords{position:absolute;right:8%;top:66%;display:grid;gap:12px;color:var(--mute);font-size:10px;letter-spacing:.1em}
+.entry-coords>span:first-child{font:10px var(--pix);color:var(--paper)}
+.entry-coords i{width:130px;height:1px;background:var(--line)}
+.entry-foot{display:flex;align-items:center;justify-content:space-between;gap:24px;border-top:1px solid var(--line);padding-top:20px}
+.entry-foot .eyebrow{color:var(--lime);font-size:9px}
+.entry-foot p,.entry-foot-note{font-size:11px;color:var(--mute)}
+.entry-linked{color:var(--lime);font-size:18px;font-weight:650;margin-bottom:12px}
+.entry-logout{font-size:12px;color:var(--mute);text-decoration:underline;margin-top:16px;min-height:32px}
+#entryRegistration{display:grid;gap:12px;margin-top:20px}
+#entryRegistration input{font:16px var(--txt);padding:12px;background:var(--ink2);border:1px solid var(--line);color:var(--paper);width:100%}
+#entryRegistration input:focus-visible{outline:3px solid var(--lime)}
+#syncStatus{margin-top:12px}
+#syncStatus[data-bad=true]{color:var(--red)}
+.account-nav{font-size:12px;width:auto;padding:0 12px;min-height:34px;white-space:nowrap}
+@media(max-width:1000px){
+ .home>.top{align-items:flex-start}
+ .home .top-tools{flex-wrap:wrap;justify-content:flex-end;max-width:70%;gap:10px}
+ .home{min-width:0}
+}
+@media(max-width:900px){
+ .entry-content{padding:24px}
+ .entry-copy{width:57%}
+ .entry h1{font-size:52px}
+ .entry-coords{right:5%;top:70%}
+ .entry-foot-note{display:none}
+}
+@media(max-width:600px){
+ .entry-content{padding:20px 22px 24px;min-height:100dvh}
+ .entry-top{gap:12px;align-items:flex-start}
+ .entry-top .brand{gap:8px}
+ .entry-top .brand img{height:25px}
+ .entry-top .brand-word{font-size:9px}
+ .entry-top .seg{gap:1px;padding:2px}
+ .entry-top .seg button{font-size:9px;padding:7px 5px;min-height:30px}
+ .entry-scene{height:680px;position:absolute}
+ .entry-copy{width:100%;max-width:none;margin:0;padding:185px 0 28px}
+ .entry h1{font-size:44px;margin:20px 0 16px}
+ .entry-desc{font-size:15px;line-height:1.5;max-width:320px}
+ .entry-signal{font-size:8px;letter-spacing:.1em}
+ .entry-auth{margin-top:24px;max-width:none}
+ .entry-google>button{font-size:14px}
+ .entry-coords{right:24px;top:170px;font-size:8px}
+ .entry-coords i{width:64px}
+ .entry-coords>span:first-child{font-size:8px}
+ .entry-coords>span:last-child{display:none}
+ .entry-preserve{margin-top:20px;font-size:11px}
+ .entry-foot{margin-top:auto;padding-top:16px;gap:12px;align-items:flex-start}
+ .entry-foot .eyebrow{font-size:7px;max-width:140px;line-height:1.8}
+ .entry-foot p{font-size:10px;max-width:145px;text-align:right}
+ .account-nav{padding:0 8px;font-size:11px}
+}
+@media(max-width:350px){
+ .entry-content{padding-left:18px;padding-right:18px}
+ .entry-top .brand-word{display:none}
+ .entry h1{font-size:38px}
+ .entry-copy{padding-top:170px}
+}

@@ -8,6 +8,46 @@ npm run dev      # локально
 npm run build    # dist/ для GitHub Pages
 ```
 
+## Google accounts
+The separate atmospheric entry scene precedes the existing Saturn welcome for new
+visitors. Returning players keep their direct orbit; “Войти” / “Кіру” opens accounts.
+Guest play and legacy recovery still work.
+
+Google Identity Services uses the **public Web OAuth client ID only**, never a client
+secret. The owner's public client ID is configured in `src/config.js`. An empty
+`VITE_GOOGLE_CLIENT_ID` override shows “Google-вход · скоро” and loads no Google script.
+To activate:
+1. Google Cloud OAuth Web client: JavaScript origins
+   `https://mengold774-glitch.github.io` and later `https://ziglee.app`
+   (no `/mengold/` path). Configure consent screen and test users/publishing as needed.
+2. Update the public fallback in `src/config.js` if the client ID changes. Local or CI
+   builds may override it with `VITE_GOOGLE_CLIENT_ID=… npm run build`.
+   GitHub App cannot manage Actions variables in this installation (403), so no
+   Actions variable is required.
+3. Set the **same** value in backend Convex prod `GOOGLE_CLIENT_ID` via the
+   `mengold-leaderboard` Space environment-variable tool. Backend fails closed until set.
+4. Test an old player in their original browser: Google login binds the existing identity.
+   Then test a second clean device, nickname, points, subscription/badges, quizzes and
+   local/cloud statistics. Sign-out affects only that device.
+
+Google ID tokens are verified server-side (Google JWKS signature, issuer, audience,
+expiry). They are not persisted. The returned independent MenGold session is saved only
+after successful verification. A Google/player collision is refused without replacing
+either player. New Google users choose a nickname.
+
+Progress fields `played`, `answered`, `correct`, `best`, `wrong`, `wrongPick`, `last`
+sync privately with optimistic revisions; first import takes maximum counters/bests and
+unions mistakes, subsequent writes send local counter deltas and retry conflicts.
+Language, sound, local builder drafts and welcome flags stay on each device. Offline
+progress remains local until reconnect; visible devices refresh every minute and on
+return to the tab. The leaderboard remains server-authoritative.
+
+Tests: `node tests/entry.mjs` mocks the Google UI to keep layout tests offline.
+For missing-ID behavior build with `VITE_GOOGLE_CLIENT_ID='' npm run build` and run
+`EXPECT_GOOGLE_DISABLED=1 node tests/entry.mjs`. For configured auth
+fixtures run `VITE_GOOGLE_CLIENT_ID=mock-client.apps.googleusercontent.com npm run build`
+then `node tests/accounts.mjs` against preview; **rebuild without mock config before release**.
+
 ## Структура
 - `src/modules/socpol/questions.json`: 150 вопросов (soc, pol, mix), поля `kk`, `ru`, `a` (верный вариант в исходном порядке), `why`, `conf`.
 - `src/modules/socpol/config.js`: наборы на орбите (Соц-пол, Социология, Политология, микс, Блиц).
