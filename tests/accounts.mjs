@@ -28,6 +28,7 @@ try {
       }
       if(path==='progress:load')value={data:{played:9,answered:20,correct:15,best:{soc:{mode:'round',v:1200}},wrong:['q2'],last:{}},revision};
       if(path==='progress:save'){
+        await new Promise(resolve=>setTimeout(resolve,100));
         if(conflictOnce){conflictOnce=false;revision++;value={ok:false,error:'progress_conflict'};}
         else {saved=args.data;value={ok:true,revision:++revision,data:saved};}
       }
@@ -50,10 +51,13 @@ try {
       if(mode==='existing')assert.deepEqual(saved.wrong.sort(),['q1','q2']);
       assert.equal(actions[0].idToken,'mock-signed-token');
       p.on('dialog',d=>d.accept());
+      await p.evaluate(()=>window.dispatchEvent(new Event('online')));
       await p.locator('[data-entry=logout]').click();
       await p.locator('#googleButton button').waitFor();
+      await p.waitForTimeout(250);
       assert.equal(await p.evaluate(()=>localStorage.getItem('mengold.account')),null);
       assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('mengold.v1')).nick),'');
+      assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('mengold.v1')).played),0,'Pending uploads cannot resurrect signed-out state');
     }
     await ctx.close();
   }
