@@ -1,4 +1,5 @@
 import './style.css';
+import { openSubscriptions, badges, membership, refreshMembership } from './subscriptions.js';
 import './community.css';
 import './planet-flight.css';
 import './intro.css';
@@ -56,7 +57,7 @@ function renderChrome() {
   $('#saturnHit').setAttribute('aria-label', t('cta'));
   $('#langSeg').innerHTML = [['ru', 'RU'], ['kk', 'ҚАЗ'], ['both', 'RU+ҚАЗ']].map(([v, l]) => `<button data-lang="${v}" aria-pressed="${st.lang === v}">${l}</button>`).join('');
   const sb = $('#soundBtn'); sb.setAttribute('aria-pressed', st.sound); sb.setAttribute('aria-label', t('sound')); sb.innerHTML = st.sound ? '♪' : '♪̸'; sb.classList.toggle('off', !st.sound);
-  $('#nickBtn').innerHTML = `<span class="nb-dot" aria-hidden="true"></span><span class="nb-name">${(st.nick || '').replace(/[&<>"]/g, '')}</span>`;
+  $('#nickBtn').innerHTML = `<span class="nb-dot" aria-hidden="true"></span><span class="nb-name">${(st.nick || '').replace(/[&<>"]/g, '')}</span>${badges(membership())}`;
   $('#nickBtn').setAttribute('aria-label', t('nick_change'));
   $('#boardBtn').innerHTML = `${glyphSvg('cup', 3)}<span class="bb-l">${t('board')}</span>`;
   $('#createQuizBtn').textContent = `+ ${ct('create')}`;
@@ -131,10 +132,14 @@ function openBoardView() {
   travelTo('earth'); sfx.click(); cleanup(); show('overlay');
   cleanup = openBoard(overlay, { onExit: () => show('home'), onNick: () => openNickView(false, openBoardView) });
 }
+function membershipView() {
+  cleanup(); show('overlay'); overlay.scrollTop=0;
+  cleanup=openSubscriptions(overlay,{onExit:()=>show('home'),onNick:()=>openNickView(false,membershipView),onUpdated:renderChrome});
+}
 function openNickView(first, after) {
   cleanup(); show('overlay');
-  const done = () => { if (after) after(); else show('home'); };
-  cleanup = openNick(overlay, { first, onDone: done, onExit: done });
+  const done = () => { refreshMembership().catch(()=>{}); if (after) after(); else show('home'); };
+  cleanup = openNick(overlay, { first, onDone: done, onExit: done, onRestore:membershipView });
 }
 
 // сборка
@@ -151,6 +156,7 @@ document.addEventListener('click', (e) => {
   if (e.target.closest('#fixBtn')) openSet(fixSet());
   if (e.target.closest('#mistBtn') || e.target.closest('#mistLink')) openMistakesView();
   if (e.target.closest('#boardBtn')) openBoardView();
+  if (e.target.closest('#membershipBtn')) membershipView();
   if (e.target.closest('#createQuizBtn')) builderView();
   if (e.target.closest('#communityBtn')) communityView();
   if (e.target.closest('#orbitSpark')) {
@@ -183,4 +189,6 @@ community.approved().then(async rows => {
   if(!overlay.hidden) saturn.pause();
   renderChrome();
 }).catch(()=>{});
+document.addEventListener('membershipchange',renderChrome);
+refreshMembership().catch(()=>{});
 console.info(`MenGold: ${QUESTIONS.length} questions loaded`);

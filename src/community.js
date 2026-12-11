@@ -1,3 +1,4 @@
+import { badges, membership, st, refreshMembership } from './subscriptions.js';
 import { getUi, t } from './i18n.js';
 import { community } from './net.js';
 import { ensureClaimed } from './board.js';
@@ -63,7 +64,7 @@ function draft() {
   try {
     const d = JSON.parse(localStorage.getItem(DRAFT));
     if (!d || typeof d.title !== 'string' || typeof d.description !== 'string' || !['ru','kk'].includes(d.language) ||
-      !Array.isArray(d.questions) || d.questions.length < 3 || d.questions.length > 30 ||
+      !Array.isArray(d.questions) || d.questions.length < 3 || d.questions.length > 100 ||
       !d.questions.every(q => q && typeof q.q === 'string' && typeof q.explanation === 'string' &&
         Array.isArray(q.options) && q.options.length >= 2 && q.options.length <= 5 && q.options.every(o => typeof o === 'string') &&
         Number.isInteger(q.answer) && q.answer >= -1 && q.answer < q.options.length)) return fresh();
@@ -75,10 +76,13 @@ function draft() {
 }
 export function shareUrl(id) { const u = new URL(location.href); u.hash = `quiz=${encodeURIComponent(id)}`; return u.href; }
 export function toSet(q) {
-  return { id:`user:${q.id}`, glyph:'planet', ru:q.title, kk:q.title, descRu:q.description, descKk:q.description, defaultCount:q.count || q.questions.length, time:25, custom:true, preview:q.preview === true, approved:q.status === 'approved', notice:q.preview ? t('preview_notice') : ct(q.status === 'approved' ? 'verified' : 'unapproved'),
+  return { author:q.author, authorBadges:q.authorBadges, id:`user:${q.id}`, glyph:'planet', ru:q.title, kk:q.title, descRu:q.description, descKk:q.description, defaultCount:q.count || q.questions.length, time:25, custom:true, preview:q.preview === true, approved:q.status === 'approved', notice:q.preview ? t('preview_notice') : ct(q.status === 'approved' ? 'verified' : 'unapproved'),
     questions:q.questions.map((x,i) => ({ id:`user:${q.id}:${i}`, m:'custom', ru:{q:x.q,o:x.options}, kk:{q:x.q,o:x.options}, a:x.answer, why:x.explanation })) };
 }
 export function openBuilder(root, {onExit,onPlay,onBoard}) {
+  let maxQuestions=membership()?.limits?.maxQuestions || 30, daily=membership()?.limits?.dailyQuizzes || 3;
+  const rules=()=>st(`Ссылка работает сразу. На общую орбиту — после одобрения MenGold. До ${daily} квизов в сутки (UTC).`,`Сілтеме бірден жұмыс істейді. Ортақ орбитаға MenGold мақұлдаған соң шығады. Тәулігіне ${daily} квизге дейін (UTC).`);
+  const range=()=>st(`Нужно 3–${maxQuestions} вопросов. В каждом — 2–5 разных ответов и один верный.`,`3–${maxQuestions} сұрақ қажет. Әрқайсысында 2–5 түрлі жауап және бір дұрыс жауап.`);
   let data = draft(), dead = false, busy = false, stopMercury = () => {}, saved = true;
   const save = () => {
     try { localStorage.setItem(DRAFT, JSON.stringify(data)); saved=true; } catch { saved=false; }
@@ -113,7 +117,7 @@ export function openBuilder(root, {onExit,onPlay,onBoard}) {
     };
     if(p.title.length<3 || p.title.length>60) fail(root.querySelector('[name=title]'),'titleError');
     if(p.description.length>240) fail(root.querySelector('[name=description]'),'descriptionError');
-    if(p.questions.length<3 || p.questions.length>30) {status(ct('min'),'bad');return false;}
+    if(p.questions.length<3 || p.questions.length>maxQuestions) {status(range(),'bad');return false;}
     p.questions.forEach((q,i)=>{
       const field=root.querySelectorAll('.builder-question')[i], prefix=`${ct('question')} ${i+1}: `;
       if(q.q.length<5 || q.q.length>500) fail(field.querySelector('[name=q]'),'questionError',prefix);
@@ -132,19 +136,19 @@ export function openBuilder(root, {onExit,onPlay,onBoard}) {
     stopMercury();
     root.innerHTML = `<div class="studio"><header class="studio-head"><div class="studio-head-actions"><button class="ghost" data-act="exit">← ${ct('back')}</button><button class="ghost" data-act="board">${t('board')}</button></div><span class="eyebrow">MenGold / ${ct('studio')}</span></header>
       <div class="studio-grid"><aside class="studio-intro"><div class="mercury-model" aria-hidden="true"><canvas id="mercury"></canvas></div><p class="mercury-caption"><b>Меркурий</b><span>${getUi()==='kk'?'Идеялар осында туады':'Здесь рождаются идеи'}</span></p>
-        <h1 class="pix">${ct('title').replace('\n','<br>')}</h1><p class="lead">${ct('intro')}</p><p class="studio-rules">${ct('rules')}</p></aside>
+        <h1 class="pix">${ct('title').replace('\n','<br>')}</h1><p class="lead">${ct('intro')}</p><p class="studio-rules">${rules()}</p></aside>
       <form class="builder-form" novalidate><p class="hint builder-save" id="draftStatus" role="status" data-tone="${saved?'':'bad'}">${ct(saved?'saved':'storageError')}</p><div class="builder-basics">
         <label>${ct('name')}<input name="title" minlength="3" maxlength="60" required value="${esc(data.title)}" placeholder="${getUi()==='kk'?'Мысалы, ғарыш туралы':'Например, всё о космосе'}"></label>
         <label>${ct('desc')}<textarea name="description" maxlength="240" rows="2">${esc(data.description)}</textarea></label>
         <label>${ct('lang')}<select name="language"><option value="ru" ${data.language==='ru'?'selected':''}>Русский</option><option value="kk" ${data.language==='kk'?'selected':''}>Қазақша</option></select></label></div>
-        <div class="builder-section"><h2>${ct('questions')} <span class="pix">${data.questions.length}/30</span></h2><p class="hint">${ct('min')}</p></div>
+        <div class="builder-section"><h2>${ct('questions')} <span class="pix">${data.questions.length}/${maxQuestions}</span></h2><p class="hint">${range()}</p></div>
         <div>${data.questions.map((q,i)=>`<fieldset class="builder-question"><legend><span class="pix">${String(i+1).padStart(2,'0')}</span> ${ct('question')}</legend>
           <label>${ct('text')}<textarea name="q" minlength="5" maxlength="500" rows="2" required>${esc(q.q)}</textarea></label><p class="hint">${ct('options')}</p>
           <div class="builder-options">${q.options.map((o,j)=>`<div class="builder-option"><input type="radio" name="correct-${i}" value="${j}" ${q.answer===j?'checked':''} aria-label="${ct('correct')} ${j+1}"><input name="option" maxlength="200" value="${esc(o)}" aria-label="${ct('answer')} ${j+1}" placeholder="${ct('answer')} ${j+1} *">${q.options.length>2?`<button type="button" class="mini answer-remove" data-option-remove="${i}:${j}" aria-label="${ct('removeAnswer')} ${j+1}">×</button>`:''}</div>`).join('')}</div>
           <button type="button" class="mini answer-add" data-option-add="${i}" ${q.options.length>=5?'disabled':''}>+ ${ct('addAnswer')}</button>
           <label>${ct('explanation')}<textarea name="explanation" maxlength="500" rows="2">${esc(q.explanation)}</textarea></label>
           ${data.questions.length>3?`<button type="button" class="mini builder-delete" data-remove="${i}">${ct('remove')} ×</button>`:''}</fieldset>`).join('')}</div>
-        <button type="button" class="ghost builder-add" data-act="add" ${data.questions.length>=30?'disabled':''}>+ ${ct('add')}</button>
+        <button type="button" class="ghost builder-add" data-act="add" ${data.questions.length>=maxQuestions?'disabled':''}>+ ${ct('add')}</button>
         <p id="builderStatus" class="builder-status" role="status"></p><div class="builder-actions"><button class="cta" type="submit">${ct('publish')} ↗</button><button class="ghost" type="button" data-act="preview">${ct('preview')}</button></div>
         <button type="button" class="mini builder-clear" data-act="clear">${ct('clear')}</button>
       </form></div></div>`;
@@ -160,7 +164,7 @@ export function openBuilder(root, {onExit,onPlay,onBoard}) {
         stopMercury(); showPublished(root,id,{onExit,onPlay}); root.scrollTop=0;
       } catch(e) {
         if(dead) return; busy=false; form.inert=false; form.removeAttribute('aria-busy');
-        status(ct(({daily_limit:'limit',invalid_quiz:'invalidServer',no_player:'playerError',nick_taken:'playerError',nick_invalid:'playerError'})[e.code] || 'error'),'bad');
+        status(e.code==='daily_limit'?st(`На сегодня лимит исчерпан: ${daily} квиза. Возвращайся после 00:00 UTC.`,`Бүгінгі ${daily} квиз шектеуі бітті. 00:00 UTC-ден кейін орал.`):ct(({daily_limit:'limit',invalid_quiz:'invalidServer',no_player:'playerError',nick_taken:'playerError',nick_invalid:'playerError'})[e.code] || 'error').replace('3–30',`3–${maxQuestions}`),'bad');
         root.querySelector('#builderStatus').scrollIntoView({block:'center'});
       }
     };
@@ -170,7 +174,7 @@ export function openBuilder(root, {onExit,onPlay,onBoard}) {
     if(b.dataset.act==='exit') onExit();
     if(b.dataset.act==='board') onBoard?.();
     const redraw=(selector)=>{const scroll=root.scrollTop;save();draw();root.scrollTop=scroll;root.querySelector(selector)?.focus();};
-    if(b.dataset.act==='add' && data.questions.length<30) { collect(); data.questions.push(blank()); redraw('.builder-question:last-child [name=q]'); root.querySelector('.builder-question:last-child').scrollIntoView({block:'center'}); }
+    if(b.dataset.act==='add' && data.questions.length<maxQuestions) { collect(); data.questions.push(blank()); redraw('.builder-question:last-child [name=q]'); root.querySelector('.builder-question:last-child').scrollIntoView({block:'center'}); }
     if(b.dataset.remove!=null && data.questions.length>3) { collect(); const i=+b.dataset.remove; data.questions.splice(i,1); redraw(`.builder-question:nth-child(${Math.min(i+1,data.questions.length)}) [name=q]`); }
     if(b.dataset.optionAdd!=null) { collect(); const i=+b.dataset.optionAdd; if(data.questions[i].options.length<5) {data.questions[i].options.push('');redraw(`.builder-question:nth-child(${i+1}) .builder-option:last-child [name=option]`);} }
     if(b.dataset.optionRemove!=null) {
@@ -183,7 +187,12 @@ export function openBuilder(root, {onExit,onPlay,onBoard}) {
       onPlay(toSet({...p,id:'preview',status:'pending',preview:true}));
     }
   };
-  draw(); return ()=>{dead=true; stopMercury(); root.onclick=null;};
+  draw();
+  refreshMembership().then(p=>{
+    if(dead || busy || !p?.limits || (maxQuestions===p.limits.maxQuestions && daily===p.limits.dailyQuizzes))return;
+    collect();maxQuestions=p.limits.maxQuestions;daily=p.limits.dailyQuizzes;draw();
+  }).catch(()=>{});
+  return ()=>{dead=true; stopMercury(); root.onclick=null;};
 }
 function showPublished(root,id,{onExit,onPlay}) {
   const link=shareUrl(id);
@@ -202,7 +211,7 @@ export function openCommunity(root,{onExit,onPlay,onCreate,tab:initialTab='appro
     root.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('on',x.dataset.tab===tab));
     const my=++seq, list=root.querySelector('.community-list'); list.innerHTML=`<p class="lead">${ct('loading')}</p>`;
     try { if(tab==='mine') await ensureClaimed(); const rows=await community[tab](); if(dead || my!==seq) return;
-      list.innerHTML=rows.length?rows.map(q=>`<article class="community-item"><div class="community-glyph" aria-hidden="true">${glyphSvg('planet',7)}</div><div><p class="hint">${ct(q.status)} · ${q.language==='kk'?'ҚАЗ':'RU'} · ${q.count} ${ct('count')}</p><h2>${esc(q.title)}</h2><p>${esc(q.description)}</p><small>${ct('author')}: ${esc(q.author)}</small></div><div class="community-item-actions">${q.status!=='rejected'?`<button class="ghost" data-id="${esc(q.id)}">▶ ${ct('play')}</button><button class="mini" data-copy="${esc(q.id)}">${ct('copy')}</button>`:''}</div></article>`).join(''):`<div class="community-empty">${glyphSvg('planet',15)}<p class="lead">${ct('empty')}</p><button class="cta" data-act="create">+ ${ct('create')}</button></div>`;
+      list.innerHTML=rows.length?rows.map(q=>`<article class="community-item"><div class="community-glyph" aria-hidden="true">${glyphSvg('planet',7)}</div><div><p class="hint">${ct(q.status)} · ${q.language==='kk'?'ҚАЗ':'RU'} · ${q.count} ${ct('count')}</p><h2>${esc(q.title)}</h2><p>${esc(q.description)}</p><small>${ct('author')}: ${esc(q.author)} ${badges({badges:q.authorBadges})}</small></div><div class="community-item-actions">${q.status!=='rejected'?`<button class="ghost" data-id="${esc(q.id)}">▶ ${ct('play')}</button><button class="mini" data-copy="${esc(q.id)}">${ct('copy')}</button>`:''}</div></article>`).join(''):`<div class="community-empty">${glyphSvg('planet',15)}<p class="lead">${ct('empty')}</p><button class="cta" data-act="create">+ ${ct('create')}</button></div>`;
     } catch {if(!dead && my===seq) list.innerHTML=`<p>${ct('loadError')}</p><button class="ghost" data-act="retry">${ct('retry')}</button>`;}
   }
   root.onclick=async e=>{

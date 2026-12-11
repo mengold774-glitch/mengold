@@ -1,4 +1,5 @@
 import { t } from './i18n.js';
+import { badges } from './subscriptions.js';
 import { store } from './store.js';
 import { sfx } from './audio.js';
 import { lb, NICK_RE } from './net.js';
@@ -9,7 +10,7 @@ export const fmtDur = (ms) => { if (ms < 60000) return `${Math.round(ms / 1000)}
 const fmtN = (n) => Math.round(n).toLocaleString('ru-RU').replace(/,/g, ' ');
 
 // ===== Никнейм =====
-export function openNick(root, { first, onDone, onExit }) {
+export function openNick(root, { first, onDone, onExit, onRestore }) {
   const cur = store.get().nick || '';
   root.hidden = false;
   root.innerHTML = `
@@ -25,6 +26,7 @@ export function openNick(root, { first, onDone, onExit }) {
       </label>
       <p class="nick-st hint" id="nickSt" aria-live="polite">${t('nick_rule')}</p>
       <button class="cta" type="submit" id="nickGo">▶ ${t('nick_go')}</button>
+      <button class="mini" type="button" data-act="restore">${store.get().lang==='kk'?'Кодпен қалпына келтіру':'Восстановить по коду'}</button>
     </form>
   </div>`;
   const inp = root.querySelector('#nickIn'), st = root.querySelector('#nickSt'), go = root.querySelector('#nickGo');
@@ -51,7 +53,7 @@ export function openNick(root, { first, onDone, onExit }) {
       else { store.set({ nick: v, nickOk: false }); say(t('nick_offline'), 'warn'); setTimeout(onDone, 1400); }
     }
   });
-  root.onclick = (e) => { if (e.target.closest('[data-act=exit]')) { sfx.click(); onExit?.(); } };
+  root.onclick = (e) => { if(e.target.closest('[data-act=restore]')) {onRestore?.();return;} if (e.target.closest('[data-act=exit]')) { sfx.click(); onExit?.(); } };
   const key = (e) => { if (e.key === 'Escape' && !first) onExit?.(); };
   document.addEventListener('keydown', key);
   setTimeout(() => inp.focus({ preventScroll: true }), 60);
@@ -96,7 +98,7 @@ export function openBoard(root, { onExit, onNick }) {
     const r = i + 1;
     return `<li class="bp-row ${mine ? 'me' : ''} ${r <= 3 && sort === 'points' ? 'top top' + r : ''}">
       <span class="bp-rank pix">${r}</span>
-      <span class="bp-nick"><b>${esc(p.nick)}</b>${mine ? `<small>${t('board_you')}</small>` : ''}<small class="bp-acc">${t('col_acc')} ${p.acc}%</small></span>
+      <span class="bp-nick"><b>${esc(p.nick)}</b>${badges(p)}${mine ? `<small>${t('board_you')}</small>` : ''}<small class="bp-acc">${t('col_acc')} ${p.acc}%</small></span>
       <span class="bp-num c-tests ${sort === 'tests' ? 'on' : ''}" data-l="${t('col_tests')}">${fmtN(p.tests)}</span>
       <span class="bp-num c-time ${sort === 'timeMs' ? 'on' : ''}" data-l="${t('col_time')}">${fmtDur(p.timeMs)}</span>
       <span class="bp-num pts ${sort === 'points' ? 'on' : ''}" data-l="${t('col_points')}">${fmtN(p.points)}</span></li>`;
