@@ -1,5 +1,5 @@
 import { store } from './store.js';
-import { accounts } from './net.js';
+import { accounts, token } from './net.js';
 import { googleClientId } from './config.js';
 
 export const GOOGLE_CLIENT_ID = googleClientId;
@@ -33,7 +33,7 @@ export async function signIn(credential, nick) {
 
 const fields = ['played','answered','correct','best','wrong','wrongPick','last'];
 const progress = () => Object.fromEntries(fields.map(k => [k, store.get()[k] ?? (['played','answered','correct'].includes(k) ? 0 : k === 'wrong' ? [] : {})]));
-let syncing = false, applying = false, timer, dirty = false;
+let syncing = false, applying = false, timer, dirty = false, suspended = false;
 const BASE = 'mengold.cloudBase';
 function readBase() { try { return JSON.parse(localStorage.getItem(BASE) || 'null'); } catch { return null; } }
 function merge(remote, local, base) {
@@ -56,7 +56,7 @@ function merge(remote, local, base) {
   return out;
 }
 export async function syncProgress() {
-  if (!signedIn()) return;
+  if (!signedIn() || suspended) return;
   if (syncing) { dirty = true; return; }
   syncing = true;
   const before = progress();
@@ -88,7 +88,9 @@ export async function syncProgress() {
   }
 }
 export async function refreshAccount() {
+  const credential = token();
   const result = await accounts.status();
+  if (token() !== credential) return result; // Ignore a pre-login response.
   if (result.linked) {
     localStorage.setItem(KEY,'1');
     if (result.nick) store.set({nick:result.nick,nickOk:true});
@@ -98,12 +100,17 @@ export async function refreshAccount() {
   return result;
 }
 export async function signOut() {
+  // A background upload must finish before credentials/local state are removed.
+  while (syncing) await new Promise(resolve => setTimeout(resolve, 50));
   await syncProgress(); // Do not discard unsynced progress on network failure.
-  await accounts.signOut();
-  localStorage.removeItem(KEY); localStorage.removeItem(BASE);
-  accounts.forget();
-  store.set({ nick:'', nickOk:false, played:0, answered:0, correct:0, best:{}, wrong:[], wrongPick:{}, last:{} });
-  document.dispatchEvent(new CustomEvent('accountchange'));
+  suspended = true; clearTimeout(timer); dirty = false;
+  try {
+    await accounts.signOut();
+    localStorage.removeItem(KEY); localStorage.removeItem(BASE);
+    accounts.forget();
+    store.set({ nick:'', nickOk:false, played:0, answered:0, correct:0, best:{}, wrong:[], wrongPick:{}, last:{} });
+    document.dispatchEvent(new CustomEvent('accountchange'));
+  } finally { suspended = false; }
 }
 document.addEventListener('storechange', e => {
   if (applying || !signedIn() || !fields.some(k => k in e.detail)) return;
