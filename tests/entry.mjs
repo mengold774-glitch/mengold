@@ -31,15 +31,20 @@ try {
     assert.equal(await p.locator('#home').evaluate(e=>e.inert),true);
     assert.equal(await p.locator('#overlay').isVisible(),false);
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
-    const darkSide = await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>{
-      const source=document.querySelector('.entry-scene .planet-canvas');
+    // Read the compositor screenshot: reduced motion now stops the idle RAF,
+    // so WebGL's non-preserved drawing buffer is intentionally empty at rest.
+    const raster = await p.locator('.entry-scene .planet-canvas').screenshot();
+    const darkSide = await p.evaluate(base64=>new Promise(resolve=>{
+      const source=new Image();
+      source.onload=()=>{
       const canvas=document.createElement('canvas');canvas.width=source.width;canvas.height=source.height;
       const ctx=canvas.getContext('2d');ctx.drawImage(source,0,0);
       // NaN fragment output used to create an all-black vertical seam here.
       const pixels=[];
       for(const x of [.74,.75,.76,.8,.85])pixels.push(...ctx.getImageData(Math.floor(canvas.width*x),Math.floor(canvas.height*.5),1,1).data.slice(0,3));
       resolve(pixels);
-    })));
+      };source.src='data:image/png;base64,'+base64;
+    }),raster.toString('base64'));
     assert(darkSide.every(value=>value>=5),'Planet dark side has a continuous ink floor, no NaN black band');
     assert.equal(await p.locator('#googleButton button').count(),1);
     if(process.env.EXPECT_GOOGLE_DISABLED)assert.equal(await p.locator('#googleButton button').isDisabled(),true);
