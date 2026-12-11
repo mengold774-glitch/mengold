@@ -30,3 +30,21 @@ export const community = {
   approved: () => call('query', 'community:approved', {}),
   mine: () => call('query', 'community:mine', { token: token() }),
 };
+
+async function checked(path,args) {
+  const r=await call('mutation',path,args);
+  if(r.ok===false)throw Object.assign(new Error(r.error),{code:r.error});
+  return r;
+}
+export const subscriptions={
+  status:()=>call('query','subscriptions:status',{token:token()}),
+  redeem:code=>checked('subscriptions:redeem',{token:token(),code}),
+  recoveryCode:()=>checked('subscriptions:recoveryCode',{token:token()}),
+  restore:async code=>{
+    const bytes=crypto.getRandomValues(new Uint8Array(24));
+    const newToken=[...bytes].map(b=>b.toString(16).padStart(2,'0')).join('');
+    const result=await checked('subscriptions:restore',{code,newToken});
+    localStorage.setItem(TK,newToken);
+    return result;
+  },
+};

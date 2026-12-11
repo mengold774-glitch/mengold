@@ -1,3 +1,4 @@
+import { badges } from '../subscriptions.js';
 import { t, getUi } from '../i18n.js';
 import { store } from '../store.js';
 import { sfx } from '../audio.js';
@@ -43,6 +44,7 @@ export function openLobby(root, set, { onExit, onStart }) {
         <p class="eyebrow">MenGold · ${total} ${t('questions')}</p>
         <h1 class="pix big">${esc(setTitle(set))}</h1>
         <p class="lead">${esc(setDesc(set))}</p>
+        ${set.author ? `<p class="hint">${getUi()==='kk'?'Автор':'Автор'}: ${esc(set.author)} ${badges({badges:set.authorBadges})}</p>` : ''}
         ${set.notice ? `<p class="custom-notice">${esc(set.notice)}</p>` : ''}
         <div class="field"><span class="label">${t('lobby_mode')}</span>
           <div class="choice">
