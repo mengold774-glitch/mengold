@@ -1,7 +1,8 @@
-import { badges } from '../subscriptions.js';
+import { badges, membership, refreshMembership, st } from '../subscriptions.js';
 import { t, getUi } from '../i18n.js';
 import { store } from '../store.js';
 import { sfx } from '../audio.js';
+import { restrictedModule, hasFullAccess, safeCount } from './access.js';
 import { QUESTIONS, GLYPHS } from '../modules/socpol/config.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -28,14 +29,16 @@ const setDesc = (s) => (getUi() === 'kk' ? s.descKk : s.descRu);
 export const poolFor = (set) => set.questions || (set.id === 'fix' ? QUESTIONS.filter((q) => store.get().wrong.includes(q.id)) : QUESTIONS.filter(set.filter));
 const fmtTime = (ms) => { const s = Math.round(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
-export function openLobby(root, set, { onExit, onStart }) {
+export function openLobby(root, set, { onExit, onStart, onPlans }) {
   const pool = poolFor(set); const total = pool.length;
   const prev = store.get().last[set.id] || {};
-  let count = set.fixedCount || Math.min(prev.count || set.defaultCount, total) || total;
+  let count = safeCount(set, prev.count || set.defaultCount || total, total, membership());
   let mode = prev.mode || 'round';
-  const opts = set.fixedCount ? [set.fixedCount] : [...new Set([10, 20, 50, total].filter((n) => n <= total))];
+  const opts = set.fixedCount ? [set.fixedCount] : [...new Set((restrictedModule(set) ? [10, 20, 30, total] : [10, 20, 50, total]).filter((n) => n <= total))];
   root.hidden = false;
+  const locked = (n) => restrictedModule(set) && n > 30 && !hasFullAccess(membership());
   const draw = () => {
+    count = safeCount(set, count, total, membership());
     root.innerHTML = `
     <div class="lobby">
       <button class="x" data-act="exit" aria-label="${t('back')}">←</button>
@@ -52,7 +55,8 @@ export function openLobby(root, set, { onExit, onStart }) {
             <button class="opt ${mode === 'train' ? 'on' : ''}" data-mode="train"><b>${t('mode_train')}</b><small>${t('mode_train_d')}</small></button>
           </div></div>
         ${set.fixedCount ? '' : `<div class="field"><span class="label">${t('lobby_count')}</span>
-          <div class="chips">${opts.map((n) => `<button class="chip ${n === count ? 'on' : ''}" data-count="${n}">${n === total ? t('lobby_all') + ' ' + n : n}</button>`).join('')}</div></div>`}
+          <div class="chips">${opts.map((n) => `<button class="chip ${n === count ? 'on' : ''} ${locked(n) ? 'chip-locked' : ''}" data-count="${n}" ${locked(n) ? 'aria-describedby="fullPoolHint"' : ''}>${n === total ? t('lobby_all') + ' ' + n : n}${locked(n) ? '<span class="chip-access"><svg viewBox="0 0 7 8" width="14" height="16" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M2 0h3v1H2zM1 1h1v3H1zM5 1h1v3H5zM0 3h7v5H0z"/><path d="M3 5h1v2H3z" fill="var(--ink2)"/></svg> Plus / Pro</span>' : ''}</button>`).join('')}</div></div>`}
+        ${restrictedModule(set) && !hasFullAccess(membership()) ? `<p class="full-pool-hint" id="fullPoolHint">${st('Бесплатно — 10, 20 или 30 вопросов за раз. Весь модуль — с Plus или Pro.', 'Тегін — бір ойында 10, 20 немесе 30 сұрақ. Толық модуль — Plus не Pro арқылы.')}</p>` : ''}
         <button class="cta" data-act="start">▶ ${t('start')}</button>
         <p class="hint">${t('hint_keys')}</p>
       </div>
@@ -62,14 +66,17 @@ export function openLobby(root, set, { onExit, onStart }) {
   root.onclick = (e) => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.mode) { mode = b.dataset.mode; sfx.click(); draw(); }
-    else if (b.dataset.count) { count = +b.dataset.count; sfx.click(); draw(); }
+    else if (b.dataset.count) { sfx.click(); if (locked(+b.dataset.count)) { onPlans?.(); return; } count = +b.dataset.count; draw(); }
     else if (b.dataset.act === 'exit') { sfx.click(); onExit(); }
-    else if (b.dataset.act === 'start') { sfx.click(); if(!set.preview) store.set({ last: { ...store.get().last, [set.id]: { count, mode } } }); onStart({ set, count, mode }); }
+    else if (b.dataset.act === 'start') { sfx.click(); if (locked(count)) { onPlans?.(); return; } if(!set.preview) store.set({ last: { ...store.get().last, [set.id]: { count, mode } } }); onStart({ set, count, mode }); }
   };
   root.onkeydown = null;
-  const key = (e) => { if (e.key === 'Escape') { onExit(); } else if (e.key === 'Enter') { root.querySelector('[data-act=start]')?.click(); } };
+  const key = (e) => { if (e.key === 'Escape') { onExit(); } else if (e.key === 'Enter' && !e.target.closest('button')) { root.querySelector('[data-act=start]')?.click(); } };
   document.addEventListener('keydown', key);
-  return () => document.removeEventListener('keydown', key);
+  document.addEventListener('membershipchange', draw);
+  refreshMembership().catch(() => {});
+  return () => { document.removeEventListener('keydown', key); document.removeEventListener('membershipchange', draw); };
+
 }
 
 export function playGame(root, { set, count, mode }, { onExit, onReplay, onFix, onSubmit, onBoard, onMistakes }) {

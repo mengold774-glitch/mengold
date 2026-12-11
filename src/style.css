@@ -275,3 +275,12 @@ button:focus-visible,a:focus-visible{outline:var(--b) solid var(--lime);outline-
 }
 
 @media (max-width:479px){.nick-chip{display:inline-flex!important;width:auto;max-width:150px}.seg button{padding:6px 5px;font-size:11px}.tool{width:34px}.board-btn{width:auto}}
+
+/* Full orbit modules are a membership benefit; the lock remains actionable. */
+.chip.chip-locked{display:inline-flex;flex-direction:column;align-items:center;gap:10px;color:var(--paper);border:0;box-shadow:0 -3px 0 var(--mute),0 3px 0 var(--mute),-3px 0 0 var(--mute),3px 0 0 var(--mute)}
+.chip-access{display:inline-flex;align-items:center;gap:8px;font-family:var(--txt);font-size:13px;line-height:1;color:var(--lime)}
+.chip-locked:hover,.chip-locked:focus-visible{box-shadow:0 -3px 0 var(--lime),0 3px 0 var(--lime),-3px 0 0 var(--lime),3px 0 0 var(--lime)}
+.full-pool-hint{font-size:14px;line-height:1.65;color:var(--mute);margin:0 0 24px}
+.member-reason{display:flex;align-items:center;gap:20px;border-left:4px solid var(--lime);background:var(--ink2);padding:20px;margin:0 0 32px;line-height:1.65}
+.member-reason b{white-space:nowrap;color:var(--lime)}
+@media(max-width:479px){.member-reason{align-items:flex-start;flex-direction:column;gap:8px;padding:16px}}
