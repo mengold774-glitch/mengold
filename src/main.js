@@ -70,7 +70,7 @@ function renderChrome() {
     <div><dt>${t('stat_played')}</dt><dd>${st.played}</dd></div>
     <div><dt>${t('stat_acc')}</dt><dd>${acc}</dd></div>
     <div><dt>${t('stat_best')}</dt><dd>${bests.length ? Math.max(...bests) : '·'}</dd></div>
-    ${st.wrong.length ? `<div><dt>${t('stat_mist')}</dt><dd class="mist-dd"><button class="mini" id="mistBtn" aria-label="${t('mist_open')}">${st.wrong.length}</button><button class="mini mist-redo" id="fixBtn" aria-label="${t('res_fix')}" title="${t('res_fix')}">↻</button></dd></div>` : ''}`;
+    ${st.wrong.length ? `<div><dt>${t('stat_mist')}</dt><dd class="mist-dd"><button class="mini" id="mistBtn" aria-label="${t('mist_open')}">${st.wrong.length}</button><button class="mist-link" id="mistLink">${t('mist_list')} →</button><button class="mini mist-redo" id="fixBtn" aria-label="${t('res_fix')}" title="${t('res_fix')}">↻</button></dd></div>` : ''}`;
   document.querySelectorAll('.orbit-card').forEach((el) => {
     const s = allSets().find((x) => x.id === el.dataset.id);
     el.title = setName(s); el.querySelector('.oc-title').textContent = setName(s); el.querySelector('.oc-meta').textContent = `${s.fixedCount || poolFor(s).length} ${t('questions')}`; el.querySelector('.oc-best').textContent = best(s);
@@ -85,7 +85,7 @@ function openSet(set, returnTo) {
   if (!store.get().nick) return openNickView(true, () => openSet(set, returnTo));
   sfx.click(); cleanup(); show('overlay');
   const exit = returnTo || (() => show('home'));
-  const run = (cfg) => { cleanup(); cleanup = playGame(overlay, cfg, { onExit: exit, onReplay: (c) => run(c), onFix: () => openSet(fixSet()), onSubmit: set.custom && !set.approved ? null : submitResult, onBoard: () => openBoardView() }); overlay.scrollTop = 0; };
+  const run = (cfg) => { cleanup(); cleanup = playGame(overlay, cfg, { onExit: exit, onReplay: (c) => run(c), onFix: () => openSet(fixSet()), onMistakes: () => openMistakesView(), onSubmit: set.custom && !set.approved ? null : submitResult, onBoard: () => openBoardView() }); overlay.scrollTop = 0; };
   cleanup = openLobby(overlay, set, { onExit: exit, onStart: (cfg) => { cleanup(); run(cfg); } });
   overlay.scrollTop = 0;
 }
@@ -149,7 +149,7 @@ document.addEventListener('click', (e) => {
   const l = e.target.closest('[data-lang]'); if (l) { store.set({ lang: l.dataset.lang }); renderChrome(); sfx.click(); }
   if (e.target.closest('#soundBtn')) { store.set({ sound: !store.get().sound }); renderChrome(); sfx.click(); }
   if (e.target.closest('#fixBtn')) openSet(fixSet());
-  if (e.target.closest('#mistBtn')) openMistakesView();
+  if (e.target.closest('#mistBtn') || e.target.closest('#mistLink')) openMistakesView();
   if (e.target.closest('#boardBtn')) openBoardView();
   if (e.target.closest('#createQuizBtn')) builderView();
   if (e.target.closest('#communityBtn')) communityView();

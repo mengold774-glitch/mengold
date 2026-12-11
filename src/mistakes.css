@@ -8,3 +8,5 @@
 .mist-dd{display:flex;align-items:center;gap:14px}
 .mist-redo{font-size:16px}
 @media (max-width:600px){.mist-chips{flex-wrap:nowrap;overflow-x:auto;width:100%;padding-bottom:4px}.mist-chips .chip{font-size:11px;padding:8px 10px;white-space:nowrap;flex:none}}
+.mist-link{font-family:var(--txt);font-size:13px;letter-spacing:.04em;color:var(--paper);border:1px solid var(--line,rgba(255,255,255,.35));padding:6px 10px;border-radius:0;background:transparent;cursor:pointer;white-space:nowrap}
+.mist-link:hover,.mist-link:focus-visible{border-color:var(--lime);color:var(--lime)}

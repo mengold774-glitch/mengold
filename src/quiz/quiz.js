@@ -70,7 +70,7 @@ export function openLobby(root, set, { onExit, onStart }) {
   return () => document.removeEventListener('keydown', key);
 }
 
-export function playGame(root, { set, count, mode }, { onExit, onReplay, onFix, onSubmit, onBoard }) {
+export function playGame(root, { set, count, mode }, { onExit, onReplay, onFix, onSubmit, onBoard, onMistakes }) {
   const round = mode === 'round';
   const pool = shuffle(poolFor(set)).slice(0, count);
   const items = pool.map((q) => ({ q, order: shuffle(q.ru.o.map((_, i) => i)) }));
@@ -216,7 +216,7 @@ export function playGame(root, { set, count, mode }, { onExit, onReplay, onFix, 
         ${set.notice && !onSubmit ? `<p class="custom-notice">${esc(set.notice)}</p>` : ''}
         <div class="row wrap">
           <button class="cta" data-act="again">↻ ${t('res_again')}</button>
-          ${wrongs.length && !set.custom ? `<button class="ghost" data-act="fix">${t('res_fix')} (${store.get().wrong.length})</button>` : ''}
+          ${wrongs.length && !set.custom ? `<button class="ghost" data-act="fix">${t('res_fix')} (${store.get().wrong.length})</button>${onMistakes ? `<button class="ghost" data-act="mistakes">${t('mist_list')}</button>` : ''}` : ''}
           <button class="ghost" data-act="home">${t(set.preview ? 'back_to_editor' : 'res_home')}</button>
         </div>
         <h3 class="review-h">${t('res_review')}</h3>
@@ -237,6 +237,7 @@ export function playGame(root, { set, count, mode }, { onExit, onReplay, onFix, 
     else if (b.dataset.act === 'exit') { sfx.click(); S.locked && S.res.length === items.length ? (teardown(), onExit()) : confirmExit(); }
     else if (b.dataset.act === 'again') { teardown(); onReplay({ set, count, mode }); }
     else if (b.dataset.act === 'fix') { teardown(); onFix(); }
+    else if (b.dataset.act === 'mistakes') { teardown(); onMistakes?.(); }
     else if (b.dataset.act === 'home') { teardown(); onExit(); }
     else if (b.dataset.act === 'board') { teardown(); onBoard?.(); }
   };
