@@ -36,6 +36,8 @@ try {
       const body = route.request().postDataJSON();
       calls.push(body);
       let value = [];
+      // Full-module source audit runs as an active subscriber; Free access is tested separately.
+      if (body.path === 'subscriptions:status') value = { tier: 'plus', creator: false, expiresAt: Date.now() + 86400000, badges: ['plus'] };
       if (body.path === 'leaderboard:top') value = { players: 0, list: [] };
       if (body.path === 'leaderboard:me') value = null;
       if (body.path === 'leaderboard:submit') value = { gained: 100, rank: 1 };

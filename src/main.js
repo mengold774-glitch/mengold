@@ -11,6 +11,7 @@ import { travelTo } from './planet-renderer.js';
 import { initStars } from './stars.js';
 import { initSaturn } from './saturn.js';
 import { SETS, QUESTIONS } from './modules/socpol/config.js';
+import { restrictedModule, hasFullAccess } from './quiz/access.js';
 import { openLobby, playGame, glyphSvg, poolFor } from './quiz/quiz.js';
 import { openMistakes } from './mistakes.js';
 import './mistakes.css';
@@ -91,8 +92,8 @@ function openSet(set, returnTo) {
   if (!store.get().nick) return openNickView(true, () => openSet(set, returnTo));
   sfx.click(); cleanup(); show('overlay');
   const exit = returnTo || (() => show('home'));
-  const run = (cfg) => { cleanup(); cleanup = playGame(overlay, cfg, { onExit: exit, onReplay: (c) => run(c), onFix: () => openSet(fixSet()), onMistakes: () => openMistakesView(), onSubmit: set.custom && !set.approved ? null : submitResult, onBoard: () => openBoardView() }); overlay.scrollTop = 0; };
-  cleanup = openLobby(overlay, set, { onExit: exit, onStart: (cfg) => { cleanup(); run(cfg); } });
+  const run = (cfg) => { if (restrictedModule(cfg.set) && cfg.count > 30 && !hasFullAccess(membership())) return openSet(cfg.set, returnTo); cleanup(); cleanup = playGame(overlay, cfg, { onExit: exit, onReplay: (c) => run(c), onFix: () => openSet(fixSet()), onMistakes: () => openMistakesView(), onSubmit: set.custom && !set.approved ? null : submitResult, onBoard: () => openBoardView() }); overlay.scrollTop = 0; };
+  cleanup = openLobby(overlay, set, { onExit: exit, onPlans: () => membershipView({ reason: 'full-pool', onExit: () => { openSet(set, returnTo); overlay.querySelector('.chip-locked')?.focus({ preventScroll: true }); } }), onStart: (cfg) => { cleanup(); run(cfg); } });
   overlay.scrollTop = 0;
 }
 function builderView({scrollTop=0}={}) {
@@ -137,9 +138,9 @@ function openBoardView() {
   travelTo('earth'); sfx.click(); cleanup(); show('overlay');
   cleanup = openBoard(overlay, { onExit: () => show('home'), onNick: () => openNickView(false, openBoardView) });
 }
-function membershipView() {
+function membershipView({ reason, onExit } = {}) {
   cleanup(); show('overlay'); overlay.scrollTop=0;
-  cleanup=openSubscriptions(overlay,{onExit:()=>show('home'),onNick:()=>openNickView(false,membershipView),onUpdated:renderChrome});
+  cleanup=openSubscriptions(overlay,{reason,onExit:onExit || (()=>show('home')),onNick:()=>openNickView(false,()=>membershipView({reason,onExit})),onUpdated:renderChrome});
 }
 function openNickView(first, after) {
   cleanup(); show('overlay');
