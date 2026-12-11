@@ -274,4 +274,4 @@ button:focus-visible,a:focus-visible{outline:var(--b) solid var(--lime);outline-
   .bp-stats{gap:10px}.bp-stats>div{padding:8px 10px}.bp-stats dd{font-size:13px}
 }
 
-@media (max-width:479px){.nick-chip{display:none!important}.seg button{padding:6px 5px;font-size:11px}.tool{width:34px}.board-btn{width:auto}}
+@media (max-width:479px){.nick-chip{display:inline-flex!important;width:auto;max-width:150px}.seg button{padding:6px 5px;font-size:11px}.tool{width:34px}.board-btn{width:auto}}

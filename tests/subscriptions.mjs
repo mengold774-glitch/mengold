@@ -48,7 +48,8 @@ try{
   await p.locator('#restoreForm button').click();
   await p.waitForFunction(()=>JSON.parse(localStorage.getItem('mengold.v1')).nick==='Restored');
   await p.locator('[data-act=exit]').click();
-  assert.equal(await p.locator('#nickBtn .badge-pro').count(),1);
+  assert.equal(await p.locator('#nickBtn .badge-pro').isVisible(),true);
+  assert.ok(await p.locator('#nickBtn .nb-name').evaluate(e=>e.getBoundingClientRect().width>20));
   await p.locator('#createQuizBtn').click();
   await p.locator('.builder-section').waitFor();
   assert.match(await p.locator('.builder-section').textContent(),/3\/100/);
