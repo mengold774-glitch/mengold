@@ -6,7 +6,7 @@ import { QUESTIONS, GLYPHS } from '../modules/socpol/config.js';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const LETTERS = ['A', 'B', 'C', 'D', 'E'];
-const MOD = { culture: ['Культура и психология', 'Мәдениет және психология'], soc: ['Социология', 'Әлеуметтану'], pol: ['Политология', 'Саясаттану'], mix: ['Соц-пол', 'Әлеум-саяс'], rus: ['Русский язык', 'Орыс тілі'] };
+export const MOD = { culture: ['Культура и психология', 'Мәдениет және психология'], soc: ['Социология', 'Әлеуметтану'], pol: ['Политология', 'Саясаттану'], mix: ['Соц-пол', 'Әлеум-саяс'], rus: ['Русский язык', 'Орыс тілі'] };
 
 export function glyphSvg(name, size = 5) {
   const g = GLYPHS[name] || GLYPHS.planet; let r = '';
@@ -179,8 +179,8 @@ export function playGame(root, { set, count, mode }, { onExit, onReplay, onFix, 
     const prevBest = st.best[set.id]; const key = round ? S.score : acc;
     const isBest = !prevBest || prevBest.mode !== mode ? true : key > prevBest.v;
     const bestObj = (!prevBest || key > prevBest.v || prevBest.mode !== mode) ? { v: key, acc, mode } : prevBest;
-    let wrong = new Set(st.wrong); if (!set.custom) S.res.forEach((r) => (r.ok ? wrong.delete(r.id) : wrong.add(r.id)));
-    if(!set.preview) store.set({ played: st.played + 1, answered: st.answered + total, correct: st.correct + S.correct, best: { ...st.best, [set.id]: bestObj }, wrong: [...wrong] });
+    let wrong = new Set(st.wrong); const wrongPick = { ...(st.wrongPick || {}) }; if (!set.custom) S.res.forEach((r) => { if (r.ok) { wrong.delete(r.id); delete wrongPick[r.id]; } else { wrong.add(r.id); wrongPick[r.id] = r.picked ?? null; } });
+    if(!set.preview) store.set({ played: st.played + 1, answered: st.answered + total, correct: st.correct + S.correct, best: { ...st.best, [set.id]: bestObj }, wrong: [...wrong], wrongPick });
     sfx.win();
     const timeMs = Math.round(performance.now() - S.t0);
     renderResult({ acc, total, isBest: !set.preview && isBest && total >= 5, timeMs });
