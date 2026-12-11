@@ -21,7 +21,7 @@
     </a>
     <div class="top-tools">
       <button class="tool nick-chip" id="nickBtn"></button>
-      <button class="tool board-btn" id="boardBtn"></button><button class="tool member-nav" id="membershipBtn">Plus / Pro</button>
+      <button class="tool board-btn" id="boardBtn"></button><button class="tool member-nav" id="membershipBtn">Plus / Pro</button><button class="tool account-nav" id="accountBtn">Google</button>
       <div class="seg" id="langSeg" role="group" aria-label="Language"></div>
       <button class="tool" id="soundBtn" aria-label="Звук" aria-pressed="true"></button>
       <button class="intro-skip" id="introSkip" hidden></button>
@@ -53,6 +53,10 @@
   <section id="intro" class="intro" aria-labelledby="introTitle" hidden></section>
 </main>
 <div id="overlay" class="overlay" hidden></div>
+<section id="entry" class="entry" aria-labelledby="entryTitle" hidden>
+  <div class="entry-scene"><canvas id="entryPlanet" aria-hidden="true"></canvas></div>
+  <div class="entry-content"></div>
+</section>
 <script type="module" src="./src/main.js"></script>
 </body>
 </html>

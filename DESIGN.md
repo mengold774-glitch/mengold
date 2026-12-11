@@ -1,4 +1,7 @@
 # MenGold: дизайн
+## Google entry / atmospheric signal
+Separate entry scene before the existing Saturn welcome; returning players stay on their orbit and open it with the account control. The photo reference becomes a procedural low-resolution planetary limb on the right, ejecta streaking left, faint halo and scanlines. White-hot pale orange is confined to the flare illustration (computed RGB in the shader); lime remains the action/status accent and red remains an error. The scene leases the existing WebGL context and disposes its geometry/material on departure. The Google control uses Google's official Identity Services component when configured; without a client ID it clearly says “soon” and keeps guest entry available. Entry reuses the existing square controls, language segment and typefaces.
+
 Настроение: ночной космос, 8-бит, строго чёрно-белое как логотип. Один акцент: лайм `#c6ff3d` (верно, главная кнопка). Красный `#ff5a36` только для ошибки.
 Тип: Press Start 2P (заголовки, числа; есть кириллица и казахские буквы), Onest (текст).
 Форма: «пиксельная» рамка 3px через box-shadow, жёсткая тень у кнопок, без скруглений.

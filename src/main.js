@@ -1,4 +1,7 @@
 import './style.css';
+import './entry.css';
+import { initEntry } from './entry.js';
+import { signedIn, refreshAccount } from './account.js';
 import { openSubscriptions, badges, membership, refreshMembership } from './subscriptions.js';
 import './community.css';
 import './planet-flight.css';
@@ -25,7 +28,7 @@ const uiLang = () => (store.get().lang === 'kk' ? 'kk' : 'ru');
 const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
 
 const stars = initStars($('#stars'));
-let saturn, intro, cleanup = () => {};
+let saturn, intro, entry, cleanup = () => {};
 let communitySets = [];
 const allSets = () => [...SETS, ...communitySets];
 const fixSet = () => ({ id: 'fix', glyph: 'link', ru: 'Работа над ошибками', kk: 'Қателермен жұмыс', descRu: 'Вопросы, на которых ты ошибался', descKk: 'Қателескен сұрақтарың', filter: () => true, defaultCount: 20, time: 25 });
@@ -50,6 +53,7 @@ function buildCards() {
 function renderChrome() {
   setUi(uiLang());
   intro?.render();
+  entry?.render();
   const st = store.get();
   const subjects = new Set(QUESTIONS.map(q => ['soc', 'pol', 'mix'].includes(q.m) ? 'socpol' : q.m)).size;
   $('#eyebrow').textContent = t('eyebrow')(subjects, QUESTIONS.length);
@@ -59,6 +63,7 @@ function renderChrome() {
   const sb = $('#soundBtn'); sb.setAttribute('aria-pressed', st.sound); sb.setAttribute('aria-label', t('sound')); sb.innerHTML = st.sound ? '♪' : '♪̸'; sb.classList.toggle('off', !st.sound);
   $('#nickBtn').innerHTML = `<span class="nb-dot" aria-hidden="true"></span><span class="nb-name">${(st.nick || '').replace(/[&<>"]/g, '')}</span>${badges(membership())}`;
   $('#nickBtn').setAttribute('aria-label', t('nick_change'));
+  $('#accountBtn').textContent = signedIn() ? (uiLang()==='kk'?'Аккаунт ✓':'Аккаунт ✓') : (uiLang()==='kk'?'Кіру':'Войти');
   $('#boardBtn').innerHTML = `${glyphSvg('cup', 3)}<span class="bb-l">${t('board')}</span>`;
   $('#createQuizBtn').textContent = `+ ${ct('create')}`;
   $('#communityBtn').textContent = `${ct('library')} ↗`;
@@ -147,6 +152,14 @@ setUi(uiLang());
 const items = buildCards();
 saturn = initSaturn({ stage: $('#stage'), canvas: $('#saturn'), back: $('#layerBack'), front: $('#layerFront'), items });
 intro = initIntro({ home, saturn, store, onBoard: openBoardView, onCreate: builderView });
+entry = initEntry({ home, saturn, store,
+  onContinue: () => {
+    renderChrome();
+    if (!store.get().introSeen && !store.get().nick) intro.show();
+    else $('#mainCta').focus({preventScroll:true});
+  },
+  onAuthenticated: () => { refreshMembership().catch(()=>{}); renderChrome(); },
+});
 renderChrome();
 $('#mainCta').addEventListener('click', () => openSet(SETS[0]));
 $('#saturnHit').addEventListener('click', () => openSet(SETS[0]));
@@ -157,6 +170,7 @@ document.addEventListener('click', (e) => {
   if (e.target.closest('#mistBtn') || e.target.closest('#mistLink')) openMistakesView();
   if (e.target.closest('#boardBtn')) openBoardView();
   if (e.target.closest('#membershipBtn')) membershipView();
+  if (e.target.closest('#accountBtn')) entry.show();
   if (e.target.closest('#createQuizBtn')) builderView();
   if (e.target.closest('#communityBtn')) communityView();
   if (e.target.closest('#orbitSpark')) {
@@ -175,8 +189,10 @@ document.querySelector('.brand').addEventListener('click', (e) => e.preventDefau
 document.body.classList.add('ready');
 if (sharedFromHash()) {
   if (!store.get().nick) openNickView(true, enter); else enter();
-} else if (!location.hash && !store.get().introSeen && !store.get().nick) intro.show();
+} else if (!location.hash && !store.get().entrySeen && !store.get().introSeen && !store.get().nick) entry.show();
+else if (!location.hash && !store.get().introSeen && !store.get().nick) intro.show();
 window.addEventListener('hashchange', () => {
+  entry.dismiss({proceed:false});
   intro.dismiss({ focus: false });
   if (!store.get().nick && sharedFromHash()) openNickView(true, enter); else enter();
 });
@@ -190,5 +206,7 @@ community.approved().then(async rows => {
   renderChrome();
 }).catch(()=>{});
 document.addEventListener('membershipchange',renderChrome);
+document.addEventListener('accountchange',renderChrome);
 refreshMembership().catch(()=>{});
+refreshAccount().catch(()=>{});
 console.info(`MenGold: ${QUESTIONS.length} questions loaded`);
