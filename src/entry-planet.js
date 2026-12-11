@@ -35,8 +35,11 @@ export function initEntryPlanet(canvas) {
         float along=-q.x;
         float axis=q.y-along*.19;
         float lengthJet=mobile?.31:.67;
-        float reach=smoothstep(lengthJet,0.,along)*step(0.,along);
-        float width=.008+along*.07;
+        float reach=(1.-smoothstep(0.,lengthJet,along))*step(0.,along);
+        // Keep the falloff denominator positive behind the ejecta origin too.
+        // A negative width made exp overflow there: Infinity * zero reach = NaN,
+        // which WebGL displayed as a sharp black band across the planetary limb.
+        float width=.008+max(0.,along)*.07;
         float rough=.7+hash(floor(vec2(along*280.,axis*370.)))*.6;
         float jet=exp(-abs(axis)/(width*rough))*reach;
         jet*=.93+.07*sin(along*180.+axis*60.+tick*.3);
