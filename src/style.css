@@ -284,3 +284,8 @@ button:focus-visible,a:focus-visible{outline:var(--b) solid var(--lime);outline-
 .member-reason{display:flex;align-items:center;gap:20px;border-left:4px solid var(--lime);background:var(--ink2);padding:20px;margin:0 0 32px;line-height:1.65}
 .member-reason b{white-space:nowrap;color:var(--lime)}
 @media(max-width:479px){.member-reason{align-items:flex-start;flex-direction:column;gap:8px;padding:16px}}
+
+.orbit-code-nav.is-active{background:var(--lime);color:var(--ink)!important;box-shadow:calc(var(--b)*-1) 0 0 0 var(--lime),0 var(--b) 0 0 var(--lime),0 calc(var(--b)*-1) 0 0 var(--lime),var(--b) 0 0 0 var(--lime)}
+.client-orbit-active{display:grid;gap:14px;padding:16px;background:var(--ink);border-left:var(--b) solid var(--lime)}
+.client-orbit-active b{display:block;margin:4px 0;color:var(--lime);font-size:12px}
+.client-orbit-actions{display:flex;flex-wrap:wrap;gap:10px}
