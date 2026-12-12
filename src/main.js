@@ -21,6 +21,8 @@ import { sfx } from './audio.js';
 import { openNick, openBoard, submitResult } from './board.js';
 import { openBuilder, openCommunity, toSet, ct } from './community.js';
 import { community } from './net.js';
+import { findClientOrbit } from './clients/registry.js';
+import { loadActiveClientOrbit, saveActiveClientOrbit, submitClientScore, openClientOrbitMenu, openClientBoard } from './client-orbit.js';
 
 const $ = (s) => document.querySelector(s);
 const overlay = $('#overlay'), home = $('#home');
@@ -31,7 +33,9 @@ const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;',
 const stars = initStars($('#stars'));
 let saturn, intro, entry, cleanup = () => {};
 let communitySets = [];
-const allSets = () => [...SETS, ...communitySets];
+let activeClientOrbit = loadActiveClientOrbit();
+const allSets = () => (activeClientOrbit ? activeClientOrbit.sets : [...SETS, ...communitySets]);
+const primarySet = () => allSets()[0] || SETS[0];
 const fixSet = () => ({ id: 'fix', glyph: 'link', ru: 'Работа над ошибками', kk: 'Қателермен жұмыс', descRu: 'Вопросы, на которых ты ошибался', descKk: 'Қателескен сұрақтарың', filter: () => true, defaultCount: 20, time: 25 });
 
 function best(set) {
@@ -56,19 +60,36 @@ function renderChrome() {
   intro?.render();
   entry?.render();
   const st = store.get();
-  const subjects = new Set(QUESTIONS.map(q => ['soc', 'pol', 'mix'].includes(q.m) ? 'socpol' : q.m)).size;
-  $('#eyebrow').textContent = t('eyebrow')(subjects, QUESTIONS.length);
-  $('#mainCta').innerHTML = `<span aria-hidden="true">▶</span> ${t('cta')}`;
-  $('#saturnHit').setAttribute('aria-label', t('cta'));
+  if (activeClientOrbit) {
+    const oName = uiLang() === 'kk' ? activeClientOrbit.kk : activeClientOrbit.ru;
+    const totalQ = activeClientOrbit.sets.reduce((sum, s) => sum + (s.fixedCount || poolFor(s).length), 0);
+    const first = primarySet();
+    $('#eyebrow').textContent = t('orbit_eyebrow')(oName, activeClientOrbit.sets.length, totalQ);
+    $('#mainCta').innerHTML = `<span aria-hidden="true">▶</span> ${esc(t('orbit_cta')(setName(first)))}`;
+    $('#saturnHit').setAttribute('aria-label', setName(first));
+  } else {
+    const subjects = new Set(QUESTIONS.map(q => ['soc', 'pol', 'mix'].includes(q.m) ? 'socpol' : q.m)).size;
+    $('#eyebrow').textContent = t('eyebrow')(subjects, QUESTIONS.length);
+    $('#mainCta').innerHTML = `<span aria-hidden="true">▶</span> ${t('cta')}`;
+    $('#saturnHit').setAttribute('aria-label', t('cta'));
+  }
   $('#langSeg').innerHTML = [['ru', 'RU'], ['kk', 'ҚАЗ'], ['both', 'RU+ҚАЗ']].map(([v, l]) => `<button data-lang="${v}" aria-pressed="${st.lang === v}">${l}</button>`).join('');
   const sb = $('#soundBtn'); sb.setAttribute('aria-pressed', st.sound); sb.setAttribute('aria-label', t('sound')); sb.innerHTML = st.sound ? '♪' : '♪̸'; sb.classList.toggle('off', !st.sound);
   $('#nickBtn').innerHTML = `<span class="nb-dot" aria-hidden="true"></span><span class="nb-name">${(st.nick || '').replace(/[&<>"]/g, '')}</span>${badges(membership())}`;
   $('#nickBtn').setAttribute('aria-label', t('nick_change'));
   $('#accountBtn').textContent = signedIn() ? (uiLang()==='kk'?'Аккаунт ✓':'Аккаунт ✓') : (uiLang()==='kk'?'Кіру':'Войти');
   $('#boardBtn').innerHTML = `${glyphSvg('cup', 3)}<span class="bb-l">${t('board')}</span>`;
+  const cob = $('#clientOrbitBtn');
+  if (cob) {
+    cob.textContent = activeClientOrbit ? t('orbit_btn_active')(activeClientOrbit.code) : t('orbit_btn');
+    cob.classList.toggle('is-active', Boolean(activeClientOrbit));
+    cob.setAttribute('aria-pressed', String(Boolean(activeClientOrbit)));
+  }
   $('#createQuizBtn').textContent = `+ ${ct('create')}`;
   $('#communityBtn').textContent = `${ct('library')} ↗`;
-  $('#signalText').textContent = uiLang() === 'kk' ? 'Жаңа сигнал: сенің квизің' : 'Новый сигнал: твой квиз';
+  $('#signalText').textContent = activeClientOrbit
+    ? t('orbit_btn_active')(activeClientOrbit.code)
+    : (uiLang() === 'kk' ? 'Жаңа сигнал: сенің квизің' : 'Новый сигнал: твой квиз');
   $('#orbitSpark').setAttribute('aria-label', uiLang() === 'kk' ? 'Орбитаны жарқырату' : 'Зажечь орбиту');
   $('#orbitSpark').title = $('#orbitSpark').getAttribute('aria-label');
   const acc = st.answered ? Math.round((st.correct / st.answered) * 100) + '%' : '·';
@@ -92,7 +113,11 @@ function openSet(set, returnTo) {
   if (!store.get().nick) return openNickView(true, () => openSet(set, returnTo));
   sfx.click(); cleanup(); show('overlay');
   const exit = returnTo || (() => show('home'));
-  const run = (cfg) => { if (restrictedModule(cfg.set) && cfg.count > 30 && !hasFullAccess(membership())) return openSet(cfg.set, returnTo); cleanup(); cleanup = playGame(overlay, cfg, { onExit: exit, onReplay: (c) => run(c), onFix: () => openSet(fixSet()), onMistakes: () => openMistakesView(), onSubmit: set.custom && !set.approved ? null : submitResult, onBoard: () => openBoardView() }); overlay.scrollTop = 0; };
+  const isClientSet = Boolean(activeClientOrbit && activeClientOrbit.sets.some((s) => s.id === set.id));
+  const submitFn = isClientSet
+    ? (r) => submitClientScore(activeClientOrbit.code, r)
+    : (set.custom && !set.approved ? null : submitResult);
+  const run = (cfg) => { if (restrictedModule(cfg.set) && cfg.count > 30 && !hasFullAccess(membership())) return openSet(cfg.set, returnTo); cleanup(); cleanup = playGame(overlay, cfg, { onExit: exit, onReplay: (c) => run(c), onFix: () => openSet(fixSet()), onMistakes: () => openMistakesView(), onSubmit: submitFn, onBoard: () => openBoardView() }); overlay.scrollTop = 0; };
   cleanup = openLobby(overlay, set, { onExit: exit, onPlans: () => membershipView({ reason: 'full-pool', onExit: () => { openSet(set, returnTo); overlay.querySelector('.chip-locked')?.focus({ preventScroll: true }); } }), onStart: (cfg) => { cleanup(); run(cfg); } });
   overlay.scrollTop = 0;
 }
@@ -126,7 +151,19 @@ async function openShared(id,returnTo) {
   }
 }
 function sharedFromHash() { const m=location.hash.match(/^#quiz=([^&]+)$/); if(m) {try {return decodeURIComponent(m[1]);} catch {}} return null; }
-function enter() { const id = sharedFromHash(); id ? openShared(id) : show('home'); }
+function orbitFromHash() { const m=location.hash.match(/^#orbit=([^&]+)$/i); if(m) {try {return findClientOrbit(decodeURIComponent(m[1]));} catch {}} return null; }
+function setClientOrbit(orbit) {
+  activeClientOrbit = orbit || null;
+  saveActiveClientOrbit(activeClientOrbit?.code || '');
+  saturn?.setItems(buildCards());
+  if (!overlay.hidden) saturn?.pause();
+  renderChrome();
+}
+function enter() {
+  const orbit = orbitFromHash();
+  if (orbit) { setClientOrbit(orbit); show('home'); return; }
+  const id = sharedFromHash(); id ? openShared(id) : show('home');
+}
 
 function openMistakesView() {
   sfx.click(); cleanup(); show('overlay');
@@ -136,7 +173,24 @@ function openMistakesView() {
 function openBoardView() {
   if (!store.get().nick) return openNickView(true, openBoardView);
   travelTo('earth'); sfx.click(); cleanup(); show('overlay');
-  cleanup = openBoard(overlay, { onExit: () => show('home'), onNick: () => openNickView(false, openBoardView) });
+  cleanup = activeClientOrbit
+    ? openClientBoard(overlay, activeClientOrbit, { onExit: () => show('home'), onNick: () => openNickView(false, openBoardView) })
+    : openBoard(overlay, { onExit: () => show('home'), onNick: () => openNickView(false, openBoardView) });
+}
+function clientOrbitView() {
+  sfx.click(); cleanup(); show('overlay');
+  cleanup = openClientOrbitMenu(overlay, {
+    activeOrbit: activeClientOrbit,
+    onSelectOrbit: (orbit) => { setClientOrbit(orbit); show('home'); },
+    onExitOrbit: () => {
+      setClientOrbit(null);
+      if (orbitFromHash()) history.replaceState(null, '', location.pathname + location.search);
+      show('home');
+    },
+    onOpenBoard: openBoardView,
+    onExit: () => show('home'),
+  });
+  overlay.scrollTop = 0;
 }
 function membershipView({ reason, onExit } = {}) {
   cleanup(); show('overlay'); overlay.scrollTop=0;
@@ -162,14 +216,15 @@ entry = initEntry({ home, saturn, store,
   onAuthenticated: () => { refreshMembership().catch(()=>{}); renderChrome(); },
 });
 renderChrome();
-$('#mainCta').addEventListener('click', () => openSet(SETS[0]));
-$('#saturnHit').addEventListener('click', () => openSet(SETS[0]));
+$('#mainCta').addEventListener('click', () => openSet(primarySet()));
+$('#saturnHit').addEventListener('click', () => openSet(primarySet()));
 document.addEventListener('click', (e) => {
   const l = e.target.closest('[data-lang]'); if (l) { store.set({ lang: l.dataset.lang }); renderChrome(); sfx.click(); }
   if (e.target.closest('#soundBtn')) { store.set({ sound: !store.get().sound }); renderChrome(); sfx.click(); }
   if (e.target.closest('#fixBtn')) openSet(fixSet());
   if (e.target.closest('#mistBtn') || e.target.closest('#mistLink')) openMistakesView();
   if (e.target.closest('#boardBtn')) openBoardView();
+  if (e.target.closest('#clientOrbitBtn')) clientOrbitView();
   if (e.target.closest('#membershipBtn')) membershipView();
   if (e.target.closest('#accountBtn')) entry.show();
   if (e.target.closest('#createQuizBtn')) builderView();
@@ -188,8 +243,9 @@ document.addEventListener('click', (e) => {
 });
 document.querySelector('.brand').addEventListener('click', (e) => e.preventDefault());
 document.body.classList.add('ready');
-if (sharedFromHash()) {
-  if (!store.get().nick) openNickView(true, enter); else enter();
+if (sharedFromHash() || orbitFromHash()) {
+  if (orbitFromHash()) enter();
+  else if (!store.get().nick) openNickView(true, enter); else enter();
 } else if (!location.hash && !store.get().entrySeen && !store.get().introSeen && !store.get().nick) entry.show();
 else if (!location.hash && !store.get().introSeen && !store.get().nick) intro.show();
 window.addEventListener('hashchange', () => {
@@ -201,7 +257,7 @@ window.addEventListener('hashchange', () => {
 community.approved().then(async rows => {
   const quizzes = await Promise.all(rows.slice(0, 4).map(q => community.get(q.id)));
   communitySets = quizzes.filter(Boolean).map(toSet);
-  if (!communitySets.length) return;
+  if (!communitySets.length || activeClientOrbit) return;
   saturn.setItems(buildCards());
   if(!overlay.hidden) saturn.pause();
   renderChrome();
