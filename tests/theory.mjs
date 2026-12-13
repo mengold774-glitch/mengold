@@ -89,7 +89,7 @@ try {
   tier='free';
   await page.locator('#theoryBtn').click();
   await page.locator('.member-reason').waitFor();
-  assert.match(await page.locator('.member-reason').innerText(),/только при активной подписке Plus или Pro/);
+  assert.match(await page.locator('.member-reason').innerText(),/Plus и Pro, а также Creator/);
   assert.equal(await page.locator('.theory-page').count(),0);
   await page.locator('[data-act=exit]').click();
 
@@ -107,8 +107,8 @@ try {
 
   tier='free'; expired=false; creator=true;
   await page.locator('#theoryBtn').click();
-  await page.locator('.member-reason').waitFor();
-  assert.equal(await page.locator('.theory-page').count(),0);
+  await page.locator('.theory-page').waitFor();
+  assert.equal(await page.locator('.planet-canvas[data-planet=neptune]').count(),1);
   await page.locator('[data-act=exit]').click();
   assert.deepEqual(errors,[]);
   await context.close();

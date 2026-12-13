@@ -149,7 +149,7 @@ async function theoryView() {
     membershipView({ reason: 'theory', onExit: () => show('home') });
     return;
   }
-  if (!hasPaidAccess(member)) {
+  if (!hasFullAccess(member)) {
     membershipView({ reason: 'theory', onExit: () => show('home') });
     return;
   }

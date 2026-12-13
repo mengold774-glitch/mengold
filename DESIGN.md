@@ -45,4 +45,4 @@ The theory deck is a separate study surface reached through one compact home act
 
 The first version uses the supplied bilingual theory prompts for scope: 30 mathematics and 30 physics questions, kept in their 20 / 30 exam-ticket groups. The numbered task group is excluded. Each prompt has a concise bilingual draft answer with relevant formulas, marked for the owner to review. Learners recall before revealing the draft, mark questions as remembered or needing review, and keep progress locally on the device.
 
-Access requires a current Plus or Pro subscription verified from the server. Creator status alone does not unlock this study surface.
+Access requires a current Plus or Pro subscription verified from the server; server-verified Creator status also unlocks this study surface.
