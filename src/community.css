@@ -1,5 +1,5 @@
 /* Community studio: the same pixel system, a clear editing surface. */
-.home-create{display:flex;align-items:center;gap:20px}
+.home-create{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
 .home-create .ghost{font-size:14px;padding:10px 14px;color:var(--lime)}
 .home-create .mini{color:var(--paper);text-decoration:none}
 .orbit-telemetry{position:absolute;z-index:4;left:clamp(18px,3vw,40px);top:22px;display:flex;align-items:center;gap:10px;font-size:12px;color:var(--mute);pointer-events:none}

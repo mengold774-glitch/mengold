@@ -1,10 +1,15 @@
 import assert from 'node:assert/strict';
-import { hasFullAccess, restrictedModule, safeCount } from '../src/quiz/access.js';
+import { hasFullAccess, hasPaidAccess, restrictedModule, safeCount } from '../src/quiz/access.js';
 const free={tier:'free'}, plus={tier:'plus',expiresAt:2000}, pro={tier:'pro',expiresAt:2000};
 assert.equal(hasFullAccess(null,1000),false);
 assert.equal(hasFullAccess(free,1000),false);
+assert.equal(hasPaidAccess(null,1000),false);
+assert.equal(hasPaidAccess(free,1000),false);
+assert.equal(hasPaidAccess({tier:'free',creator:true},1000),false,'Creator is not a paid subscription');
 for(const member of [plus,pro]) {
  assert.equal(hasFullAccess(member,1000),true);
+ assert.equal(hasPaidAccess(member,1000),true);
+ assert.equal(hasPaidAccess(member,2000),false);
  assert.equal(hasFullAccess(member,2000),false);
  assert.equal(hasFullAccess(member,2001),false);
 }

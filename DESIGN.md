@@ -39,3 +39,10 @@ Saturn camera is off-axis at (6,-6,23), looking across the rings, with slow drif
 
 ## Membership / identity
 Keep the established pixel identity. Plus and Pro are two equal-width pricing panels with an open, large numerical hierarchy (stacked on mobile); Pro alone gets a lime border. Manual-sales action opens the owner's approved Telegram contact @wernzer and asks for plan + nick; no payment is processed on-site. Promo and recovery are separate labeled workflows below the plans. Limits and prices come from the backend plan config. Creator is a stepped lime pixel seal with a star, Plus an outlined monochrome tag, Pro an outlined lime diamond tag. Badges use one renderer across header, rankings and author lines. Recovery is explicitly a profile transfer: old device/token and old code are revoked. No new fonts or imagery.
+
+## Neptune / theory preparation
+The theory deck is a separate study surface reached through one compact home action, not another header control. Neptune is a symbolic monochrome planet in the existing pixel/dither language, rendered through the shared WebGL context and the existing finite planet-flight transition. Reduced-motion preferences remain respected.
+
+The first version uses the supplied bilingual theory prompts for scope: 30 mathematics and 30 physics questions, kept in their 20 / 30 exam-ticket groups. The numbered task group is excluded. Each prompt has a concise bilingual draft answer with relevant formulas, marked for the owner to review. Learners recall before revealing the draft, mark questions as remembered or needing review, and keep progress locally on the device.
+
+Access requires a current Plus or Pro subscription verified from the server. Creator status alone does not unlock this study surface.

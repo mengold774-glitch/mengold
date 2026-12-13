@@ -11,7 +11,7 @@ import { travelTo } from './planet-renderer.js';
 import { initStars } from './stars.js';
 import { initSaturn } from './saturn.js';
 import { SETS, QUESTIONS } from './modules/socpol/config.js';
-import { restrictedModule, hasFullAccess } from './quiz/access.js';
+import { restrictedModule, hasFullAccess, hasPaidAccess } from './quiz/access.js';
 import { openLobby, playGame, glyphSvg, poolFor } from './quiz/quiz.js';
 import { openMistakes } from './mistakes.js';
 import './mistakes.css';
@@ -23,6 +23,7 @@ import { openBuilder, openCommunity, toSet, ct } from './community.js';
 import { community } from './net.js';
 import { findClientOrbit } from './clients/registry.js';
 import { loadActiveClientOrbit, saveActiveClientOrbit, submitClientScore, openClientOrbitMenu, openClientBoard } from './client-orbit.js';
+import { openTheory } from './theory.js';
 
 const $ = (s) => document.querySelector(s);
 const overlay = $('#overlay'), home = $('#home');
@@ -87,6 +88,9 @@ function renderChrome() {
   }
   $('#createQuizBtn').textContent = `+ ${ct('create')}`;
   $('#communityBtn').textContent = `${ct('library')} ↗`;
+  const theoryButton = $('#theoryBtn');
+  theoryButton.innerHTML = `<span aria-hidden="true">♆</span><span>${uiLang() === 'kk' ? 'Теорияны қайталау' : 'Подготовка по теории'}</span>`;
+  theoryButton.setAttribute('aria-label', theoryButton.lastElementChild.textContent);
   $('#signalText').textContent = activeClientOrbit
     ? t('orbit_btn_active')(activeClientOrbit.code)
     : (uiLang() === 'kk' ? 'Жаңа сигнал: сенің квизің' : 'Новый сигнал: твой квиз');
@@ -133,6 +137,24 @@ function builderView({scrollTop=0}={}) {
 function communityView({tab='approved'}={}) {
   cleanup(); show('overlay');
   cleanup = openCommunity(overlay, { tab, onExit: () => show('home'), onPlay: (id,tab) => openShared(id,()=>communityView({tab})), onCreate: builderView });
+  overlay.scrollTop = 0;
+}
+async function theoryView() {
+  cleanup(); cleanup = () => {}; show('overlay');
+  overlay.innerHTML = `<div class="lobby"><p class="lead">${uiLang() === 'kk' ? 'Жазылым тексерілуде…' : 'Проверяем подписку…'}</p></div>`;
+  overlay.scrollTop = 0;
+  let member;
+  try { member = await refreshMembership(); }
+  catch {
+    membershipView({ reason: 'theory', onExit: () => show('home') });
+    return;
+  }
+  if (!hasPaidAccess(member)) {
+    membershipView({ reason: 'theory', onExit: () => show('home') });
+    return;
+  }
+  travelTo('neptune');
+  cleanup = openTheory(overlay, { onExit: () => show('home'), getLang: () => store.get().lang });
   overlay.scrollTop = 0;
 }
 let sharedSeq = 0;
@@ -229,6 +251,7 @@ document.addEventListener('click', (e) => {
   if (e.target.closest('#accountBtn')) entry.show();
   if (e.target.closest('#createQuizBtn')) builderView();
   if (e.target.closest('#communityBtn')) communityView();
+  if (e.target.closest('#theoryBtn')) theoryView();
   if (e.target.closest('#orbitSpark')) {
     const burst=$('#orbitBurst'); burst.replaceChildren(); sfx.power();
     if(!matchMedia('(prefers-reduced-motion: reduce)').matches) for(let i=0;i<20;i++){
