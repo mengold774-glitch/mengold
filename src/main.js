@@ -164,11 +164,14 @@ async function theoryView() {
       return;
     }
     allowed = Array.isArray(profile?.badges) && profile.badges.includes('creator');
-    if (!allowed && typeof profile?.nick === 'string') {
+    const lookupNick = typeof profile?.nick === 'string'
+      ? profile.nick
+      : store.get().nickOk ? store.get().nick : '';
+    if (!allowed && lookupNick) {
       try {
         const board = await lb.top(100);
         const ownEntry = board.list?.find(entry =>
-          typeof entry.nick === 'string' && entry.nick.toLowerCase() === profile.nick.toLowerCase(),
+          typeof entry.nick === 'string' && entry.nick.toLowerCase() === lookupNick.toLowerCase(),
         );
         allowed = Array.isArray(ownEntry?.badges) && ownEntry.badges.includes('creator');
       } catch {

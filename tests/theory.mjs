@@ -47,7 +47,7 @@ try {
   await context.route('**/api/*', route => {
     const {path}=route.request().postDataJSON();
     const value=path==='subscriptions:status'?membership()
-      :path==='leaderboard:me'?{nick:'TheoryVisitor',badges:[]}
+      :path==='leaderboard:me'?null
       :path==='leaderboard:top'?{players:1,list:[{nick:'TheoryVisitor',badges:creator?['creator']:[]}]}
       :[];
     return route.fulfill({json:{status:'success',value}});
