@@ -139,6 +139,12 @@ function communityView({tab='approved'}={}) {
   cleanup = openCommunity(overlay, { tab, onExit: () => show('home'), onPlay: (id,tab) => openShared(id,()=>communityView({tab})), onCreate: builderView });
   overlay.scrollTop = 0;
 }
+function theoryStatusError() {
+  const kk = uiLang() === 'kk';
+  overlay.innerHTML = `<div class="lobby"><div class="lobby-card"><h1 class="pix big">${kk ? 'Мәртебені тексеру мүмкін болмады' : 'Не удалось проверить статус'}</h1><p class="lead">${kk ? 'Интернетті тексеріп, қайталап көр.' : 'Проверь интернет и попробуй ещё раз.'}</p><button class="cta" id="theoryRetry">${kk ? 'Қайталау' : 'Повторить'}</button><button class="ghost" id="theoryHome">← ${kk ? 'Басты бетке' : 'На орбиту'}</button></div></div>`;
+  overlay.querySelector('#theoryRetry').onclick = () => theoryView();
+  overlay.querySelector('#theoryHome').onclick = () => show('home');
+}
 async function theoryView() {
   cleanup(); cleanup = () => {}; show('overlay');
   overlay.innerHTML = `<div class="lobby"><p class="lead">${uiLang() === 'kk' ? 'Жазылым тексерілуде…' : 'Проверяем подписку…'}</p></div>`;
@@ -154,12 +160,22 @@ async function theoryView() {
     let profile;
     try { profile = await lb.me(); }
     catch {
-      overlay.innerHTML = `<div class="lobby"><div class="lobby-card"><h1 class="pix big">${uiLang() === 'kk' ? 'Мәртебені тексеру мүмкін болмады' : 'Не удалось проверить статус'}</h1><p class="lead">${uiLang() === 'kk' ? 'Интернетті тексеріп, қайталап көр.' : 'Проверь интернет и попробуй ещё раз.'}</p><button class="cta" id="theoryRetry">${uiLang() === 'kk' ? 'Қайталау' : 'Повторить'}</button><button class="ghost" id="theoryHome">← ${uiLang() === 'kk' ? 'Басты бетке' : 'На орбиту'}</button></div></div>`;
-      overlay.querySelector('#theoryRetry').onclick = () => theoryView();
-      overlay.querySelector('#theoryHome').onclick = () => show('home');
+      theoryStatusError();
       return;
     }
     allowed = Array.isArray(profile?.badges) && profile.badges.includes('creator');
+    if (!allowed && typeof profile?.nick === 'string') {
+      try {
+        const board = await lb.top(100);
+        const ownEntry = board.list?.find(entry =>
+          typeof entry.nick === 'string' && entry.nick.toLowerCase() === profile.nick.toLowerCase(),
+        );
+        allowed = Array.isArray(ownEntry?.badges) && ownEntry.badges.includes('creator');
+      } catch {
+        theoryStatusError();
+        return;
+      }
+    }
   }
   if (!allowed) {
     membershipView({ reason: 'theory', onExit: () => show('home') });

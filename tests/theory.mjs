@@ -46,7 +46,10 @@ try {
   page.on('console',message=>{if(message.type()==='error' && /THREE|WebGL|shader|context/i.test(message.text()))errors.push(message.text())});
   await context.route('**/api/*', route => {
     const {path}=route.request().postDataJSON();
-    const value=path==='subscriptions:status'?membership():path==='leaderboard:me'?{nick:'TheoryVisitor',badges:creator?['creator']:[]}:[];
+    const value=path==='subscriptions:status'?membership()
+      :path==='leaderboard:me'?{nick:'TheoryVisitor',badges:[]}
+      :path==='leaderboard:top'?{players:1,list:[{nick:'TheoryVisitor',badges:creator?['creator']:[]}]}
+      :[];
     return route.fulfill({json:{status:'success',value}});
   });
   await page.goto(url);
