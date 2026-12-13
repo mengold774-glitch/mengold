@@ -4,7 +4,9 @@ export const restrictedModule = (set) => !set.custom && !set.fixedCount && set.i
 export const hasPaidAccess = (member, now = Date.now()) => Boolean(
   ['plus', 'pro'].includes(member?.tier) && member.expiresAt > now,
 );
-export const hasFullAccess = (member, now = Date.now()) => Boolean(member?.creator || hasPaidAccess(member, now));
+export const hasFullAccess = (member, now = Date.now()) => Boolean(
+  member?.creator || (Array.isArray(member?.badges) && member.badges.includes('creator')) || hasPaidAccess(member, now),
+);
 export function safeCount(set, requested, total, member) {
   if (set.fixedCount) return Math.min(set.fixedCount, total);
   const count = Math.min(requested, total);

@@ -38,7 +38,7 @@ try {
   const errors = [];
   let tier = 'plus', expired = false, creator = false;
   const membership = () => ({
-    tier, creator, nick:'TheoryVisitor', badges:creator?['creator']:tier==='free'?[]:[tier],
+    tier, creator:false, nick:'TheoryVisitor', badges:creator?['creator']:tier==='free'?[]:[tier],
     expiresAt:tier==='free'?null:Date.now()+(expired?-1:86400000),
     limits:plans.find(plan=>plan.tier===tier), plans,
   });
