@@ -20,7 +20,7 @@ import { store } from './store.js';
 import { sfx } from './audio.js';
 import { openNick, openBoard, submitResult } from './board.js';
 import { openBuilder, openCommunity, toSet, ct } from './community.js';
-import { community } from './net.js';
+import { community, lb } from './net.js';
 import { findClientOrbit } from './clients/registry.js';
 import { loadActiveClientOrbit, saveActiveClientOrbit, submitClientScore, openClientOrbitMenu, openClientBoard } from './client-orbit.js';
 import { openTheory } from './theory.js';
@@ -149,7 +149,19 @@ async function theoryView() {
     membershipView({ reason: 'theory', onExit: () => show('home') });
     return;
   }
-  if (!hasFullAccess(member)) {
+  let allowed = hasFullAccess(member);
+  if (!allowed) {
+    let profile;
+    try { profile = await lb.me(); }
+    catch {
+      overlay.innerHTML = `<div class="lobby"><div class="lobby-card"><h1 class="pix big">${uiLang() === 'kk' ? 'Мәртебені тексеру мүмкін болмады' : 'Не удалось проверить статус'}</h1><p class="lead">${uiLang() === 'kk' ? 'Интернетті тексеріп, қайталап көр.' : 'Проверь интернет и попробуй ещё раз.'}</p><button class="cta" id="theoryRetry">${uiLang() === 'kk' ? 'Қайталау' : 'Повторить'}</button><button class="ghost" id="theoryHome">← ${uiLang() === 'kk' ? 'Басты бетке' : 'На орбиту'}</button></div></div>`;
+      overlay.querySelector('#theoryRetry').onclick = () => theoryView();
+      overlay.querySelector('#theoryHome').onclick = () => show('home');
+      return;
+    }
+    allowed = Array.isArray(profile?.badges) && profile.badges.includes('creator');
+  }
+  if (!allowed) {
     membershipView({ reason: 'theory', onExit: () => show('home') });
     return;
   }

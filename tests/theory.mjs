@@ -38,7 +38,7 @@ try {
   const errors = [];
   let tier = 'plus', expired = false, creator = false;
   const membership = () => ({
-    tier, creator:false, nick:'TheoryVisitor', badges:creator?['creator']:tier==='free'?[]:[tier],
+    tier, creator:false, nick:'TheoryVisitor', badges:tier==='free'?[]:[tier],
     expiresAt:tier==='free'?null:Date.now()+(expired?-1:86400000),
     limits:plans.find(plan=>plan.tier===tier), plans,
   });
@@ -46,7 +46,7 @@ try {
   page.on('console',message=>{if(message.type()==='error' && /THREE|WebGL|shader|context/i.test(message.text()))errors.push(message.text())});
   await context.route('**/api/*', route => {
     const {path}=route.request().postDataJSON();
-    const value=path==='subscriptions:status'?membership():[];
+    const value=path==='subscriptions:status'?membership():path==='leaderboard:me'?{nick:'TheoryVisitor',badges:creator?['creator']:[]}:[];
     return route.fulfill({json:{status:'success',value}});
   });
   await page.goto(url);
