@@ -2,6 +2,8 @@
 // Чтобы добавить нового клиента или квиз в существующую орбиту,
 // добавьте объект в CLIENT_ORBITS (ключ = код клиента в ВЕРХНЕМ РЕГИСТРЕ).
 
+import { ENGLISH_EXAM_QUESTIONS } from './english-exam.js';
+
 export const CLIENT_ORBITS = {
   DEMO: {
     code: 'DEMO',
@@ -94,6 +96,29 @@ export const CLIENT_ORBITS = {
             },
           },
         ],
+      },
+    ],
+  },
+  ENG150: {
+    code: 'ENG150',
+    ru: 'Английский язык · Экзамен',
+    kk: 'Ағылшын тілі · Емтихан',
+    descRu: 'Закрытая орбита: экзамен по английскому языку (150 вопросов, 15 недель)',
+    descKk: 'Жабық орбита: ағылшын тілінен емтихан (150 сұрақ, 15 апта)',
+    sets: [
+      {
+        id: 'client-eng-150',
+        glyph: 'planet',
+        ru: 'English Exam · 150',
+        kk: 'English Exam · 150',
+        descRu: '15-недельный экзамен по английскому языку: все 150 вопросов',
+        descKk: 'Ағылшын тілінен 15 апталық емтихан: барлық 150 сұрақ',
+        time: 25,
+        defaultCount: 30,
+        custom: true,
+        approved: true,
+        main: true,
+        questions: ENGLISH_EXAM_QUESTIONS,
       },
     ],
   },
