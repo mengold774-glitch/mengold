@@ -113,16 +113,26 @@ function show(view) { // view: 'home' | 'overlay'
   if (view === 'overlay') { overlay.hidden = false; home.setAttribute('inert', ''); saturn?.pause(); stars.pause(); document.body.classList.add('in-quiz'); }
   else { travelTo('saturn'); cleanup(); cleanup = () => {}; overlay.hidden = true; overlay.innerHTML = ''; overlay.onclick = null; home.removeAttribute('inert'); saturn?.resume(); stars.resume(); document.body.classList.remove('in-quiz'); renderChrome(); }
 }
-function openSet(set, returnTo) {
-  if (!store.get().nick) return openNickView(true, () => openSet(set, returnTo));
+function openSet(set, returnTo, verifiedFullAccess = false) {
+  if (!store.get().nick) return openNickView(true, () => openSet(set, returnTo, verifiedFullAccess));
   sfx.click(); cleanup(); show('overlay');
   const exit = returnTo || (() => show('home'));
   const isClientSet = Boolean(activeClientOrbit && activeClientOrbit.sets.some((s) => s.id === set.id));
   const submitFn = isClientSet
     ? (r) => submitClientScore(activeClientOrbit.code, r)
     : (set.custom && !set.approved ? null : submitResult);
-  const run = (cfg) => { if (restrictedModule(cfg.set) && cfg.count > 30 && !hasFullAccess(membership())) return openSet(cfg.set, returnTo); cleanup(); cleanup = playGame(overlay, cfg, { onExit: exit, onReplay: (c) => run(c), onFix: () => openFixView(), onMistakes: () => openMistakesView(), onSubmit: submitFn, onBoard: () => openBoardView() }); overlay.scrollTop = 0; };
-  cleanup = openLobby(overlay, set, { onExit: exit, onPlans: () => membershipView({ reason: 'full-pool', onExit: () => { openSet(set, returnTo); overlay.querySelector('.chip-locked')?.focus({ preventScroll: true }); } }), onStart: (cfg) => { cleanup(); run(cfg); } });
+  const canUseFullPool = () => verifiedFullAccess || hasFullAccess(membership());
+  const run = (cfg) => { if (restrictedModule(cfg.set) && cfg.count > 30 && !canUseFullPool()) return openSet(cfg.set, returnTo); cleanup(); cleanup = playGame(overlay, cfg, { onExit: exit, onReplay: (c) => run(c), onFix: () => openFixView(), onMistakes: () => openMistakesView(), onSubmit: submitFn, onBoard: () => openBoardView() }); overlay.scrollTop = 0; };
+  cleanup = openLobby(overlay, set, {
+    onExit: exit,
+    verifiedFullAccess,
+    onPlans: () => requireFullAccess(
+      'full-pool',
+      () => openSet(set, returnTo, true),
+      () => { openSet(set, returnTo); overlay.querySelector('.chip-locked')?.focus({ preventScroll: true }); },
+    ),
+    onStart: (cfg) => { cleanup(); run(cfg); },
+  });
   overlay.scrollTop = 0;
 }
 function builderView({scrollTop=0}={}) {
@@ -163,19 +173,19 @@ async function hasFullEntitlement(member) {
   ));
 }
 
-async function requireFullAccess(reason, onAllowed) {
+async function requireFullAccess(reason, onAllowed, onDeniedExit) {
   cleanup(); cleanup = () => {}; show('overlay');
   overlay.innerHTML = `<div class="lobby"><p class="lead">${uiLang() === 'kk' ? 'Жазылым тексерілуде…' : 'Проверяем подписку…'}</p></div>`;
   overlay.scrollTop = 0;
   try {
     const member = await refreshMembership();
     if (!await hasFullEntitlement(member)) {
-      membershipView({ reason, onExit: () => show('home') });
+      membershipView({ reason, onExit: onDeniedExit || (() => show('home')) });
       return;
     }
   }
   catch {
-    accessStatusError(() => requireFullAccess(reason, onAllowed));
+    accessStatusError(() => requireFullAccess(reason, onAllowed, onDeniedExit));
     return;
   }
   onAllowed();

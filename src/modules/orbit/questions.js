@@ -172,9 +172,32 @@ export const ORBIT_QUESTIONS = questions.map(([id, section, q, options, a, why, 
   id: `orbit-${id}`,
   m: 'orbit',
   section,
+  variant: id.startsWith('r1-') ? 'reading-1'
+    : id.startsWith('r2-') ? 'reading-2'
+      : id.startsWith('r3-') ? 'reading-3'
+        : id.startsWith('w1-') ? 'writing-1'
+          : id.startsWith('w2-') ? 'writing-2'
+            : id.startsWith('w3-') ? 'writing-3'
+              : id.startsWith('lf-') ? 'listening-free-time'
+                : id.startsWith('la-') ? 'listening-assignment'
+                  : 'listening-missing-class',
   a,
   why,
   ...(passage ? { passage } : {}),
   ru: { q, o: options.slice() },
   kk: { q, o: options.slice() },
 }));
+
+export const ORBIT_CHOICES = [
+  { id: 'random-10', ru: '10 случайных вопросов', kk: '10 кездейсоқ сұрақ', count: 10 },
+  { id: 'reading-1', ru: 'Reading · Вариант 1', kk: 'Reading · 1-нұсқа', variant: 'reading-1' },
+  { id: 'reading-2', ru: 'Reading · Вариант 2', kk: 'Reading · 2-нұсқа', variant: 'reading-2' },
+  { id: 'reading-3', ru: 'Reading · Вариант 3', kk: 'Reading · 3-нұсқа', variant: 'reading-3' },
+  { id: 'writing-1', ru: 'Writing · Вариант 1', kk: 'Writing · 1-нұсқа', variant: 'writing-1' },
+  { id: 'writing-2', ru: 'Writing · Вариант 2', kk: 'Writing · 2-нұсқа', variant: 'writing-2' },
+  { id: 'writing-3', ru: 'Writing · Вариант 3', kk: 'Writing · 3-нұсқа', variant: 'writing-3' },
+  { id: 'listening-free-time', ru: 'Listening · Свободное время', kk: 'Listening · Бос уақыт', variant: 'listening-free-time' },
+  { id: 'listening-assignment', ru: 'Listening · Инструкции к заданию', kk: 'Listening · Тапсырма нұсқаулары', variant: 'listening-assignment' },
+  { id: 'listening-missing-class', ru: 'Listening · Пропуск занятия', kk: 'Listening · Сабақтан қалу', variant: 'listening-missing-class' },
+  { id: 'all', ru: 'Все 106 вопросов', kk: 'Барлық 106 сұрақ', all: true },
+];

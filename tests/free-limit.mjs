@@ -10,11 +10,11 @@ try {
  for(const width of [1440,390])for(const lang of ['ru','kk']){
   const ctx=await browser.newContext({viewport:{width,height:width===390?844:1000},reducedMotion:'reduce'});
   await ctx.addInitScript(lang=>localStorage.setItem('mengold.v1',JSON.stringify({nick:'Visitor',nickOk:true,lang,sound:false,last:{all:{count:150,mode:'train'},rus:{count:151},soc:{count:50},culture:{count:150}},wrong:Array.from({length:40},(_,i)=>i+1)})),lang);
-  let tier='free',creator=false,expired=false;
+  let tier='free',creator=false,expired=false,creatorProfile=false,creatorBoard=false;
   const status=()=>({tier,creator,nick:'Visitor',badges:creator?['creator']:tier==='free'?[]:[tier],expiresAt:tier==='free'?null:Date.now()+(expired?-1000:86400000),limits:plans.find(p=>p.tier===tier),plans});
   await ctx.route('**/api/*',r=>{
    const {path}=r.request().postDataJSON();
-   const value=path==='subscriptions:status'?status():path==='leaderboard:me'?{nick:'Visitor',badges:[],rank:null}:path==='googleAccounts:status'?{linked:false,nick:null}:path==='leaderboard:top'?{players:0,list:[]}:path==='leaderboard:claim'?{nick:'Visitor',badges:[]}:path==='leaderboard:submit'?{gained:0,rank:1}:[];
+   const value=path==='subscriptions:status'?status():path==='leaderboard:me'?{nick:'Visitor',badges:creatorProfile?['creator']:[],rank:null}:path==='googleAccounts:status'?{linked:false,nick:null}:path==='leaderboard:top'?{players:creatorBoard?1:0,list:creatorBoard?[{nick:'Visitor',badges:['creator']}]:[]}:path==='leaderboard:claim'?{nick:'Visitor',badges:[]}:path==='leaderboard:submit'?{gained:0,rank:1}:[];
    return r.fulfill({json:{status:'success',value}});
   });
   const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
@@ -23,13 +23,13 @@ try {
   await p.screenshot({path:`${out}/lobby-${width}-${lang}.png`});
   assert.deepEqual(await p.locator('[data-count]').evaluateAll(bs=>bs.map(b=>+b.dataset.count)),[10,20,30,150]);
   assert.equal(await p.locator('.chip.on').getAttribute('data-count'),'20','old full-module preference must be reset');
-  assert.match(await p.locator('[data-count="150"]').innerText(),/Plus \/ Pro/);
+  assert.match(await p.locator('[data-count="150"]').innerText(),/Plus \/ Pro \/ Creator/);
   assert.equal(await p.locator('[data-count="150"] svg').count(),1);
   await p.screenshot({path:`${out}/lobby-${width}-${lang}.png`});
   // Keyboard activation opens the plans, and returning retains a safe count.
   await p.locator('[data-count="150"]').focus();await p.keyboard.press('Space');
   await p.locator('.member-reason').waitFor();
-  assert.match(await p.locator('.member-reason').innerText(),lang==='kk'?/жазылым қажет/:/с подпиской/);
+  assert.match(await p.locator('.member-reason').innerText(),/Creator/);
   await p.locator('.member-plan').first().waitFor();
   await p.screenshot({path:`${out}/reason-${width}-${lang}.png`});
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
@@ -73,6 +73,31 @@ try {
     await p.locator('[data-act=exit]').click();await p.locator('[data-m=yes]').click();continue;
    }
    await p.locator('[data-act=exit]').click();
+  }
+  const readingChoices=[
+   ['random-10',10],
+   ['reading-1',15],['reading-2',16],['reading-3',15],
+   ['writing-1',10],['writing-2',10],['writing-3',10],
+   ['listening-free-time',10],['listening-assignment',10],['listening-missing-class',10],
+  ];
+  for(const [choice,count] of readingChoices){
+   await p.locator('.orbit-card[data-id=orbit]').click({force:true});await p.locator('.lobby-card').waitFor();
+   assert.equal(await p.locator('[data-choice]').count(),11);
+   assert.equal(await p.locator('[data-count]').count(),0);
+   await p.locator(`[data-choice="${choice}"]`).click();
+   await p.locator('[data-act=start]').click();
+   assert.match(await p.locator('.qmeta').innerText(),new RegExp(`1 / ${count}`),`${choice} should start its complete question set`);
+   await p.locator('[data-act=exit]').click();await p.locator('[data-m=yes]').click();
+  }
+  for(const source of ['profile','leaderboard']){
+   tier='free';creator=false;expired=false;creatorProfile=source==='profile';creatorBoard=source==='leaderboard';
+   await p.locator('.orbit-card[data-id=orbit]').click({force:true});await p.locator('.lobby-card').waitFor();
+   assert.equal(await p.locator('[data-choice="all"]').count(),1);
+   await p.locator('[data-choice="all"]').click();
+   await p.waitForFunction(()=>{const b=document.querySelector('[data-choice="all"]');return b&&!b.classList.contains('chip-locked');});
+   await p.locator('[data-choice="all"]').click();await p.locator('[data-act=start]').click();
+   assert.match(await p.locator('.qmeta').innerText(),/1 \/ 106/);
+   await p.locator('[data-act=exit]').click();await p.locator('[data-m=yes]').click();
   }
   assert.deepEqual(errors,[]);await ctx.close();console.log(`PASS full-module access ${width} ${lang}`);
  }
