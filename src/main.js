@@ -121,7 +121,7 @@ function openSet(set, returnTo) {
   const submitFn = isClientSet
     ? (r) => submitClientScore(activeClientOrbit.code, r)
     : (set.custom && !set.approved ? null : submitResult);
-  const run = (cfg) => { if (restrictedModule(cfg.set) && cfg.count > 30 && !hasFullAccess(membership())) return openSet(cfg.set, returnTo); cleanup(); cleanup = playGame(overlay, cfg, { onExit: exit, onReplay: (c) => run(c), onFix: () => openSet(fixSet()), onMistakes: () => openMistakesView(), onSubmit: submitFn, onBoard: () => openBoardView() }); overlay.scrollTop = 0; };
+  const run = (cfg) => { if (restrictedModule(cfg.set) && cfg.count > 30 && !hasFullAccess(membership())) return openSet(cfg.set, returnTo); cleanup(); cleanup = playGame(overlay, cfg, { onExit: exit, onReplay: (c) => run(c), onFix: () => openFixView(), onMistakes: () => openMistakesView(), onSubmit: submitFn, onBoard: () => openBoardView() }); overlay.scrollTop = 0; };
   cleanup = openLobby(overlay, set, { onExit: exit, onPlans: () => membershipView({ reason: 'full-pool', onExit: () => { openSet(set, returnTo); overlay.querySelector('.chip-locked')?.focus({ preventScroll: true }); } }), onStart: (cfg) => { cleanup(); run(cfg); } });
   overlay.scrollTop = 0;
 }
@@ -139,54 +139,54 @@ function communityView({tab='approved'}={}) {
   cleanup = openCommunity(overlay, { tab, onExit: () => show('home'), onPlay: (id,tab) => openShared(id,()=>communityView({tab})), onCreate: builderView });
   overlay.scrollTop = 0;
 }
-function theoryStatusError() {
+function accessStatusError(retry) {
   const kk = uiLang() === 'kk';
-  overlay.innerHTML = `<div class="lobby"><div class="lobby-card"><h1 class="pix big">${kk ? 'Мәртебені тексеру мүмкін болмады' : 'Не удалось проверить статус'}</h1><p class="lead">${kk ? 'Интернетті тексеріп, қайталап көр.' : 'Проверь интернет и попробуй ещё раз.'}</p><button class="cta" id="theoryRetry">${kk ? 'Қайталау' : 'Повторить'}</button><button class="ghost" id="theoryHome">← ${kk ? 'Басты бетке' : 'На орбиту'}</button></div></div>`;
-  overlay.querySelector('#theoryRetry').onclick = () => theoryView();
-  overlay.querySelector('#theoryHome').onclick = () => show('home');
+  overlay.innerHTML = `<div class="lobby"><div class="lobby-card"><h1 class="pix big">${kk ? 'Қолжетімділікті тексеру мүмкін болмады' : 'Не удалось проверить доступ'}</h1><p class="lead">${kk ? 'Интернетті тексеріп, қайталап көр.' : 'Проверь интернет и попробуй ещё раз.'}</p><button class="cta" id="accessRetry">${kk ? 'Қайталау' : 'Повторить'}</button><button class="ghost" id="accessHome">← ${kk ? 'Басты бетке' : 'На орбиту'}</button></div></div>`;
+  overlay.querySelector('#accessRetry').onclick = retry;
+  overlay.querySelector('#accessHome').onclick = () => show('home');
 }
-async function theoryView() {
+
+async function hasFullEntitlement(member) {
+  if (hasFullAccess(member)) return true;
+  const profile = await lb.me();
+  if (Array.isArray(profile?.badges) && profile.badges.includes('creator')) return true;
+  const lookupNicks = [profile?.nick, store.get().nick]
+    .filter(nick => typeof nick === 'string' && nick.trim())
+    .map(nick => nick.toLowerCase());
+  if (!lookupNicks.length) return false;
+  const board = await lb.top(100);
+  return Boolean(board.list?.some(entry =>
+    typeof entry.nick === 'string' &&
+    lookupNicks.includes(entry.nick.toLowerCase()) &&
+    Array.isArray(entry.badges) &&
+    entry.badges.includes('creator'),
+  ));
+}
+
+async function requireFullAccess(reason, onAllowed) {
   cleanup(); cleanup = () => {}; show('overlay');
   overlay.innerHTML = `<div class="lobby"><p class="lead">${uiLang() === 'kk' ? 'Жазылым тексерілуде…' : 'Проверяем подписку…'}</p></div>`;
   overlay.scrollTop = 0;
-  let member;
-  try { member = await refreshMembership(); }
-  catch {
-    membershipView({ reason: 'theory', onExit: () => show('home') });
-    return;
-  }
-  let allowed = hasFullAccess(member);
-  if (!allowed) {
-    let profile;
-    try { profile = await lb.me(); }
-    catch {
-      theoryStatusError();
+  try {
+    const member = await refreshMembership();
+    if (!await hasFullEntitlement(member)) {
+      membershipView({ reason, onExit: () => show('home') });
       return;
     }
-    allowed = Array.isArray(profile?.badges) && profile.badges.includes('creator');
-    const lookupNicks = [profile?.nick, store.get().nick]
-      .filter(nick => typeof nick === 'string' && nick.trim())
-      .map(nick => nick.toLowerCase());
-    if (!allowed && lookupNicks.length) {
-      try {
-        const board = await lb.top(100);
-        const ownEntry = board.list?.find(entry =>
-          typeof entry.nick === 'string' && lookupNicks.includes(entry.nick.toLowerCase()),
-        );
-        allowed = Array.isArray(ownEntry?.badges) && ownEntry.badges.includes('creator');
-      } catch {
-        theoryStatusError();
-        return;
-      }
-    }
   }
-  if (!allowed) {
-    membershipView({ reason: 'theory', onExit: () => show('home') });
+  catch {
+    accessStatusError(() => requireFullAccess(reason, onAllowed));
     return;
   }
-  travelTo('neptune');
-  cleanup = openTheory(overlay, { onExit: () => show('home'), getLang: () => store.get().lang });
-  overlay.scrollTop = 0;
+  onAllowed();
+}
+
+function theoryView() {
+  requireFullAccess('theory', () => {
+    travelTo('neptune');
+    cleanup = openTheory(overlay, { onExit: () => show('home'), getLang: () => store.get().lang });
+    overlay.scrollTop = 0;
+  });
 }
 let sharedSeq = 0;
 async function openShared(id,returnTo) {
@@ -219,9 +219,14 @@ function enter() {
 }
 
 function openMistakesView() {
-  sfx.click(); cleanup(); show('overlay');
-  cleanup = openMistakes(overlay, { onExit: () => show('home'), onFix: () => openSet(fixSet(), openMistakesView) });
-  overlay.scrollTop = 0;
+  requireFullAccess('mistakes', () => {
+    sfx.click(); cleanup();
+    cleanup = openMistakes(overlay, { onExit: () => show('home'), onFix: () => openFixView(openMistakesView) });
+    overlay.scrollTop = 0;
+  });
+}
+function openFixView(returnTo) {
+  requireFullAccess('mistakes', () => openSet(fixSet(), returnTo));
 }
 function openBoardView() {
   if (!store.get().nick) return openNickView(true, openBoardView);
@@ -274,7 +279,7 @@ $('#saturnHit').addEventListener('click', () => openSet(primarySet()));
 document.addEventListener('click', (e) => {
   const l = e.target.closest('[data-lang]'); if (l) { store.set({ lang: l.dataset.lang }); renderChrome(); sfx.click(); }
   if (e.target.closest('#soundBtn')) { store.set({ sound: !store.get().sound }); renderChrome(); sfx.click(); }
-  if (e.target.closest('#fixBtn')) openSet(fixSet());
+  if (e.target.closest('#fixBtn')) openFixView();
   if (e.target.closest('#mistBtn') || e.target.closest('#mistLink')) openMistakesView();
   if (e.target.closest('#boardBtn')) openBoardView();
   if (e.target.closest('#clientOrbitBtn')) clientOrbitView();

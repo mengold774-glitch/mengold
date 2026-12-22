@@ -1,5 +1,5 @@
-// Paid access is based on the server's current membership, never the nickname.
-// Mistake practice and user-authored quizzes are intentionally outside this rule.
+// Full access is based on the server's current membership, never the nickname.
+// User-authored quizzes remain outside this rule.
 export const restrictedModule = (set) => !set.custom && !set.fixedCount && set.id !== 'fix';
 export const hasPaidAccess = (member, now = Date.now()) => Boolean(
   ['plus', 'pro'].includes(member?.tier) && member.expiresAt > now,

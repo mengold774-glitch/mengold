@@ -25,7 +25,7 @@ const browser = await chromium.launch({args:['--no-sandbox','--use-gl=angle','--
 try {
   const context = await browser.newContext({viewport:{width:390,height:844},isMobile:true,deviceScaleFactor:1});
   await context.addInitScript(() => {
-    localStorage.setItem('mengold.v1', JSON.stringify({nick:'TheoryVisitor',nickOk:true,lang:'both',sound:false,entrySeen:true,introSeen:true}));
+    localStorage.setItem('mengold.v1', JSON.stringify({nick:'TheoryVisitor',nickOk:true,lang:'both',sound:false,entrySeen:true,introSeen:true,wrong:[1]}));
     const original = HTMLCanvasElement.prototype.getContext;
     window.__glContexts = new Set();
     HTMLCanvasElement.prototype.getContext = function(type,...args) {
@@ -96,13 +96,40 @@ try {
   assert.equal(await page.locator('.theory-page').count(),0);
   await page.locator('[data-act=exit]').click();
 
+  await page.locator('#mistLink').click();
+  await page.locator('.member-reason').waitFor();
+  assert.match(await page.locator('.member-reason').innerText(),/Работа над ошибками доступна/);
+  assert.equal(await page.locator('.mist').count(),0);
+  await page.locator('[data-act=exit]').click();
+
+  await page.locator('#fixBtn').click();
+  await page.locator('.member-reason').waitFor();
+  assert.equal(await page.locator('[data-act=start]').count(),0);
+  await page.locator('[data-act=exit]').click();
+
+  tier='plus';
+  await page.locator('#mistLink').click();
+  await page.locator('.mist').waitFor();
+  await page.locator('[data-act=exit]').click();
+
+  tier='pro';
+  await page.locator('#fixBtn').click();
+  await page.locator('[data-act=start]').waitFor();
+  assert.equal(await page.locator('.member-reason').count(),0);
+  await page.locator('[data-act=exit]').click();
+
+  tier='free'; creator=true;
+  await page.locator('#mistLink').click();
+  await page.locator('.mist').waitFor();
+  await page.locator('[data-act=exit]').click();
+
   tier='pro';
   await page.locator('#theoryBtn').click();
   await page.locator('.theory-page').waitFor();
   await page.locator('[data-act=exit]').click();
   await page.waitForTimeout(1050);
 
-  tier='plus'; expired=true;
+  tier='plus'; expired=true; creator=false;
   await page.locator('#theoryBtn').click();
   await page.locator('.member-reason').waitFor();
   assert.equal(await page.locator('.theory-page').count(),0);
@@ -113,10 +140,13 @@ try {
   await page.locator('.theory-page').waitFor();
   assert.equal(await page.locator('.planet-canvas[data-planet=neptune]').count(),1);
   await page.locator('[data-act=exit]').click();
+  await page.locator('#fixBtn').click();
+  await page.locator('[data-act=start]').waitFor();
+  await page.locator('[data-act=exit]').click();
   assert.deepEqual(errors,[]);
   await context.close();
 } finally {
   await browser.close();
 }
 
-console.log('theory: 60 bilingual prompts and draft answers, reveal, review progress, Neptune navigation');
+console.log('theory and mistakes: bilingual cards, study progress, paid/Creator access gates');

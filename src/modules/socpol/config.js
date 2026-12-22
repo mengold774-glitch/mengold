@@ -3,6 +3,7 @@
 import questions from './questions.json';
 import rus from './rus.json';
 import culture from '../culture/questions.json';
+import { ORBIT_QUESTIONS, ORBIT_PASSAGES } from '../orbit/questions.js';
 export const QUESTIONS = [...questions, ...rus, ...culture];
 const SP = (q) => ['soc', 'pol', 'mix'].includes(q.m);
 export const SETS = [
@@ -13,6 +14,7 @@ export const SETS = [
   { id: 'blitz', glyph: 'bolt',  ru: 'Блиц', kk: 'Блиц', descRu: '10 случайных вопросов, по 12 секунд на каждый', descKk: '10 кездейсоқ сұрақ, әрқайсысына 12 секунд', filter: SP, defaultCount: 10, fixedCount: 10, time: 12 },
   { id: 'culture', glyph: 'book', ru: 'Культура и психология', kk: 'Мәдениет және психология', descRu: 'Культурология и психология общения: 150 вопросов', descKk: 'Мәдениеттану және қарым-қатынас психологиясы: 150 сұрақ', filter: (q) => q.m === 'culture', defaultCount: 20, time: 25 },
   { id: 'rus', glyph: 'book', ru: 'Русский язык', kk: 'Орыс тілі', descRu: 'Падежи, части речи, синтаксис и прямая речь: 151 вопрос', descKk: 'Септіктер, сөз таптары, синтаксис: 151 сұрақ', filter: (q) => q.m === 'rus', defaultCount: 20, time: 25 },
+  { id: 'orbit', glyph: 'book', ru: 'Reading', kk: 'Reading', descRu: 'Английский язык: чтение, письмо и аудирование · 106 вопросов', descKk: 'Ағылшын тілі: оқу, жазу және тыңдалым · 106 сұрақ', questions: ORBIT_QUESTIONS, passages: ORBIT_PASSAGES, defaultCount: 20, time: 25 },
 ];
 // Пиксельные глифы 5x5 для карточек
 export const GLYPHS = {

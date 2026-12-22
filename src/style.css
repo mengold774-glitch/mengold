@@ -109,6 +109,9 @@ button:focus-visible,a:focus-visible{outline:var(--b) solid var(--lime);outline-
 .timer b{margin-left:auto;font-family:var(--pix);font-size:13px;min-width:36px;text-align:right}
 .timer.low>i{background:var(--red)}.timer.low b{color:var(--red)}
 .qcard{background:var(--ink2);padding:clamp(18px,3vw,32px);display:grid;gap:14px}
+.q-passage{background:var(--ink2);padding:clamp(14px,2.4vw,24px);border-left:var(--b) solid var(--lime);font-size:var(--f2);line-height:1.55}
+.q-passage summary{cursor:pointer;color:var(--lime);font-weight:600}
+.q-passage p{white-space:pre-line;margin-top:12px}
 .qmeta{display:flex;gap:16px;flex-wrap:wrap;font-size:var(--f1);text-transform:uppercase;letter-spacing:.14em;color:var(--mute);font-weight:600}
 .qmeta .streak{color:var(--lime);margin-left:auto}
 .qtext{white-space:pre-line;font-size:clamp(20px,2.6vw,28px);font-weight:600;line-height:1.28;text-wrap:balance}

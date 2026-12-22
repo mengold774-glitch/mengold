@@ -93,6 +93,7 @@ export function playGame(root, { set, count, mode }, { onExit, onReplay, onFix, 
     const { q, order } = cur();
     S.locked = false; S.limit = qTime(q) * 1000; S.started = performance.now(); S.deadline = S.started + S.limit; S.hidden = [];
     const mod = MOD[q.m]?.[getUi() === 'kk' ? 1 : 0] || setTitle(set);
+    const passage = q.passage ? set.passages?.[q.passage] : null;
     root.innerHTML = `
     <div class="play ${round ? '' : 'train'}">
       <div class="hud">
@@ -101,6 +102,7 @@ export function playGame(root, { set, count, mode }, { onExit, onReplay, onFix, 
         <div class="pts"><span class="label">${round ? t('score') : '✓'}</span><b id="pts">${round ? S.score : S.correct}</b></div>
       </div>
       ${round ? `<div class="timer" id="timer"><i id="tbar"></i><b id="tnum"></b></div>` : ''}
+      ${passage ? `<details class="q-passage" open><summary>${getUi() === 'kk' ? 'Оқылым мәтіні' : 'Reading text'}</summary><p>${esc(passage)}</p></details>` : ''}
       <section class="qcard">
         <p class="qmeta"><span>${esc(mod)}</span><span>${S.i + 1} / ${items.length}</span>${S.streak >= 2 && round ? `<span class="streak">${t('streak')} ×${S.streak}</span>` : ''}</p>
         <h2 class="qtext">${lt(q, 'q')}</h2>

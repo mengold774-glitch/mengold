@@ -28,4 +28,4 @@ for(const set of [{id:'fix'},{id:'user:fixture',custom:true},{id:'blitz',fixedCo
  assert.equal(restrictedModule(set),false);
  assert.equal(safeCount(set,50,150,free),set.fixedCount || 50);
 }
-console.log('PASS entitlement expiry, safe stored count, all orbit modules, practice/community exemptions');
+console.log('PASS entitlement expiry, safe question-count limits, user-quiz exemptions');
