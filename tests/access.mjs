@@ -15,7 +15,7 @@ for(const member of [plus,pro]) {
 }
 assert.equal(hasFullAccess({tier:'free',creator:true},1000),true);
 assert.equal(hasFullAccess({tier:'free',badges:['creator']},1000),true,'server-provided Creator badge grants access');
-for(const id of ['all','soc','pol','mix','rus','culture']){
+for(const id of ['all','soc','pol','mix','culture']){
  const set={id,defaultCount:20};
  assert.equal(restrictedModule(set),true);
  for(const count of [10,20,30])assert.equal(safeCount(set,count,150,free),count);

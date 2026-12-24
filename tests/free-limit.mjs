@@ -9,7 +9,7 @@ const browser=await chromium.launch({args:['--no-sandbox','--use-gl=angle','--us
 try {
  for(const width of [1440,390])for(const lang of ['ru','kk']){
   const ctx=await browser.newContext({viewport:{width,height:width===390?844:1000},reducedMotion:'reduce'});
-  await ctx.addInitScript(lang=>localStorage.setItem('mengold.v1',JSON.stringify({nick:'Visitor',nickOk:true,lang,sound:false,last:{all:{count:150,mode:'train'},rus:{count:151},soc:{count:50},culture:{count:150}},wrong:Array.from({length:40},(_,i)=>i+1)})),lang);
+  await ctx.addInitScript(lang=>localStorage.setItem('mengold.v1',JSON.stringify({nick:'Visitor',nickOk:true,lang,sound:false,last:{all:{count:150,mode:'train'},soc:{count:50},culture:{count:150}},wrong:Array.from({length:40},(_,i)=>i+1)})),lang);
   let tier='free',creator=false,expired=false,creatorProfile=false,creatorBoard=false;
   const status=()=>({tier,creator,nick:'Visitor',badges:creator?['creator']:tier==='free'?[]:[tier],expiresAt:tier==='free'?null:Date.now()+(expired?-1000:86400000),limits:plans.find(p=>p.tier===tier),plans});
   await ctx.route('**/api/*',r=>{
@@ -51,7 +51,7 @@ try {
    }
   }
   await p.locator('[data-act=exit]').click();
-  for(const [id,total] of [['soc',50],['pol',50],['mix',50],['rus',151],['culture',150]]){
+  for(const [id,total] of [['soc',50],['pol',50],['mix',50],['culture',150]]){
    await p.locator(`.orbit-card[data-id=${id}]`).click({force:true});await p.locator('.lobby-card').waitFor();
    assert.equal(await p.locator('.chip-locked').getAttribute('data-count'),String(total));
    assert.ok(+(await p.locator('.chip.on').getAttribute('data-count'))<=30);

@@ -52,7 +52,7 @@ then `node tests/accounts.mjs` against preview; **rebuild without mock config be
 
 ## Структура
 - `src/modules/socpol/questions.json`: 150 вопросов (soc, pol, mix), поля `kk`, `ru`, `a` (верный вариант в исходном порядке), `why`, `conf`.
-- `src/modules/socpol/config.js`: наборы на орбите (Соц-пол, Социология, Политология, микс, Блиц).
+- `src/modules/socpol/config.js`: наборы на орбите (Соц-пол, Социология, Политология, микс, Блиц и культура).
 - `src/quiz/quiz.js`: движок квиза. `src/saturn.js`: сцена и орбита. `src/style.css`: дизайн-система.
 - `src/theory-questions.js` и `src/theory.js`: двуязычные теоретические вопросы и локальный режим повторения; `src/neptune.js`: символическая сцена Нептуна.
 
