@@ -42,7 +42,14 @@ button:focus-visible,a:focus-visible{outline:var(--b) solid var(--lime);outline-
 .layer>*{pointer-events:auto}
 .layer.back{z-index:1}.layer.front{z-index:3}
 #saturn{position:absolute;inset:0;z-index:2;image-rendering:pixelated;pointer-events:none}
-.wordmark{position:absolute;left:50%;top:50%;transform:translate(-50%,-52%);font-size:clamp(40px,10.5vw,170px);line-height:1;color:transparent;-webkit-text-stroke:2px rgba(245,245,240,.14);white-space:nowrap;pointer-events:none;user-select:none}
+.wordmark{position:absolute;left:50%;top:50%;transform:translate(-50%,-52%);font-size:clamp(40px,10.5vw,170px);line-height:1;color:transparent;-webkit-text-stroke:2px rgba(245,245,240,.14);white-space:nowrap;pointer-events:none;user-select:none;z-index:1}
+.galactus-watcher{position:absolute;left:50%;top:34%;width:clamp(360px,68vw,840px);transform:translate(-50%,-48%);pointer-events:none;user-select:none;z-index:0;opacity:.54;animation:galactus-float 9s ease-in-out infinite}
+.galactus-watcher svg{display:block;width:100%;height:auto}
+.galactus-eyes{transform-box:fill-box;transform-origin:center;animation:galactus-gaze 7s ease-in-out infinite}
+@keyframes galactus-float{0%,100%{transform:translate(-50%,-48%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.015)}}
+@keyframes galactus-gaze{0%,100%{transform:translate(0,0);opacity:.92}25%{transform:translate(1.5px,.8px);opacity:1}50%{transform:translate(0,1.2px);opacity:.88}75%{transform:translate(-1.5px,.8px);opacity:1}}
+@media (prefers-reduced-motion:reduce){.galactus-watcher,.galactus-eyes{animation:none}}
+@media (max-width:640px){.galactus-watcher{width:min(104vw,440px);top:36%;opacity:.48}}
 .saturn-hit{position:absolute;transform:translate(-50%,-50%);border-radius:50%;cursor:pointer}
 .saturn-hit:hover~*,.saturn-hit:focus-visible{outline-offset:-6px}
 .orbit-card{position:absolute;left:0;top:0;width:clamp(138px,15vw,196px);display:flex;gap:10px;align-items:center;text-align:left;padding:10px 12px;background:var(--ink2);will-change:transform;opacity:calc(.4 + .6*var(--depth,1));transition:background .15s,opacity .2s}
