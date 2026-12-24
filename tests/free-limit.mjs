@@ -51,7 +51,10 @@ try {
    }
   }
   await p.locator('[data-act=exit]').click();
-  for(const [id,total] of [['soc',50],['pol',50],['mix',50],['culture',150]]){
+  for(const id of ['soc','pol']){
+   assert.equal(await p.locator(`.orbit-card[data-id=${id}]`).count(),0,`${id} orbit should be removed`);
+  }
+  for(const [id,total] of [['mix',50],['culture',150]]){
    await p.locator(`.orbit-card[data-id=${id}]`).click({force:true});await p.locator('.lobby-card').waitFor();
    assert.equal(await p.locator('.chip-locked').getAttribute('data-count'),String(total));
    assert.ok(+(await p.locator('.chip.on').getAttribute('data-count'))<=30);
