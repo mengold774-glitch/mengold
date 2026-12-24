@@ -48,8 +48,12 @@ try {
     await page.goto(url);
     const card = page.locator('.orbit-card[data-id=culture]');
     await card.waitFor({ state: 'attached' });
-    assert.match(await page.locator('#eyebrow').textContent(), /1.*150/);
+    assert.match(await page.locator('#eyebrow').textContent(), /2.*351/);
     assert.equal(await card.getAttribute('title'), lang === 'kk' ? 'Мәдениет және психология' : 'Культура и психология');
+    const russianCard = page.locator('.orbit-card[data-id=russian]');
+    assert.equal(await russianCard.count(), 1);
+    assert.equal(await russianCard.getAttribute('title'), lang === 'kk' ? 'Орыс тілі' : 'Русский язык');
+    assert.match(await russianCard.locator('.oc-meta').textContent(), /201/);
     for (const id of ['all', 'soc', 'pol', 'mix', 'blitz', 'orbit', 'rus']) {
       assert.equal(await page.locator(`.orbit-card[data-id=${id}]`).count(), 0, `${id} orbit should be removed`);
     }

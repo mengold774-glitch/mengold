@@ -17,8 +17,9 @@ try {
   });
   const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
   await p.goto(url);
-  assert.equal(await p.locator('.orbit-card').count(),1,'Culture and Psychology should be the only public subject orbit');
+  assert.equal(await p.locator('.orbit-card').count(),2,'Culture and Russian language should be the public subject orbits');
   assert.match(await p.locator('.orbit-card[data-id=culture] .oc-meta').textContent(),/150/);
+  assert.match(await p.locator('.orbit-card[data-id=russian] .oc-meta').textContent(),/201/);
   for(const id of ['all','soc','pol','mix','blitz','orbit','rus']) assert.equal(await p.locator(`.orbit-card[data-id=${id}]`).count(),0,`${id} orbit should be removed`);
 
   await p.locator('.orbit-card[data-id=culture]').click({force:true});
@@ -54,6 +55,6 @@ try {
    await p.locator('[data-act=exit]').click();await p.locator('[data-m=yes]').click();
    await p.locator('.orbit-card[data-id=culture]').click({force:true});
   }
-  assert.deepEqual(errors,[]);await ctx.close();console.log(`PASS only-culture orbit and full-pool access ${width} ${lang}`);
+  assert.deepEqual(errors,[]);await ctx.close();console.log(`PASS culture and Russian orbits and full-pool access ${width} ${lang}`);
  }
 }finally{await browser.close();}

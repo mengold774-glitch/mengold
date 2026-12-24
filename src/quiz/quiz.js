@@ -8,7 +8,10 @@ import { QUESTIONS, GLYPHS } from '../modules/socpol/config.js';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const LETTERS = ['A', 'B', 'C', 'D', 'E'];
-export const MOD = { culture: ['Культура и психология', 'Мәдениет және психология'] };
+export const MOD = {
+  culture: ['Культура и психология', 'Мәдениет және психология'],
+  russian: ['Русский язык', 'Орыс тілі'],
+};
 
 export function glyphSvg(name, size = 5) {
   const g = GLYPHS[name] || GLYPHS.planet; let r = '';
