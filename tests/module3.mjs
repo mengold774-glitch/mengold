@@ -48,10 +48,11 @@ try {
     await page.goto(url);
     const card = page.locator('.orbit-card[data-id=culture]');
     await card.waitFor({ state: 'attached' });
-    assert.match(await page.locator('#eyebrow').textContent(), /2.*300/);
+    assert.match(await page.locator('#eyebrow').textContent(), /1.*150/);
     assert.equal(await card.getAttribute('title'), lang === 'kk' ? 'Мәдениет және психология' : 'Культура и психология');
-    assert.match(await page.locator('.orbit-card[data-id=all] .oc-meta').textContent(), /150/);
-    assert.equal(await page.locator('.orbit-card[data-id=rus]').count(), 0, 'Russian language module should be removed');
+    for (const id of ['all', 'soc', 'pol', 'mix', 'blitz', 'orbit', 'rus']) {
+      assert.equal(await page.locator(`.orbit-card[data-id=${id}]`).count(), 0, `${id} orbit should be removed`);
+    }
     assert.match(await card.locator('.oc-meta').textContent(), /150/);
     // Stop the orbit by hovering the actual card, then enter via its own control.
     await card.dispatchEvent('mouseenter');

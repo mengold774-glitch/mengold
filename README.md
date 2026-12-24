@@ -51,8 +51,8 @@ fixtures run `VITE_GOOGLE_CLIENT_ID=mock-client.apps.googleusercontent.com npm r
 then `node tests/accounts.mjs` against preview; **rebuild without mock config before release**.
 
 ## Структура
-- `src/modules/socpol/questions.json`: 150 вопросов (soc, pol, mix), поля `kk`, `ru`, `a` (верный вариант в исходном порядке), `why`, `conf`.
-- `src/modules/socpol/config.js`: наборы на орбите (Соц-пол, микс, Блиц, культура и Reading).
+- `src/modules/culture/questions.json`: 150 вопросов по культуре и психологии; это единственный публичный учебный модуль на орбите.
+- `src/modules/socpol/config.js`: регистрация набора и доступные вопросы орбиты.
 - `src/quiz/quiz.js`: движок квиза. `src/saturn.js`: сцена и орбита. `src/style.css`: дизайн-система.
 - `src/theory-questions.js` и `src/theory.js`: двуязычные теоретические вопросы и локальный режим повторения; `src/neptune.js`: символическая сцена Нептуна.
 
@@ -82,7 +82,7 @@ Tests cover 1440px desktop and 390px mobile in RU / KK, normal navigation throug
 (во втором вопросе блока 6 номер в файле пропущен; позиция между 1 и 3).
 `source-audit.json` содержит SHA-256 DOCX, диапазоны абзацев (с нуля, включая
 начальную таблицу), исходные ключи и число вариантов для проверки импорта.
-Новый набор не попадает в старые «Соц-пол» / «Блиц».
+Набор культуры и психологии является единственным публичным предметным модулем орбиты.
 
 `tests/module3.mjs` проверяет все 150 вопросов и ключей в RU и KK до результатов,
 а также RU+ҚАЗ, перемешивание, обратную связь, разбор ошибок и изоляцию наборов.

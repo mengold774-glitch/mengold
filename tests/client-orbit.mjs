@@ -69,7 +69,7 @@ try {
     await p.locator('.bp-head [data-act="exit"]').click();
     await p.locator('#clientOrbitBtn').click();
     await p.locator('[data-act="leave"]').click();
-    await p.locator('.orbit-card[data-id="all"]').waitFor({ state: 'attached' });
+    await p.locator('.orbit-card[data-id="culture"]').waitFor({ state: 'attached' });
     assert.equal(await p.locator('#clientOrbitBtn').getAttribute('aria-pressed'), 'false');
 
     // Direct #orbit=DEMO hash activates client orbit
