@@ -112,6 +112,8 @@ export function playGame(root, { set, count, mode }, { onExit, onReplay, onFix, 
   let dead = false;
 
   const cur = () => items[S.i];
+  const isAdilbek = () => String(store.get().nick || '').trim().toLowerCase() === 'adilbek';
+  let fullHint = false;
   function qTime(q) { const len = q.ru.q.length + q.kk.q.length; return set.time + (len > 260 ? 10 : 0); }
 
   function renderQ() {
@@ -120,7 +122,7 @@ export function playGame(root, { set, count, mode }, { onExit, onReplay, onFix, 
     const mod = MOD[q.m]?.[getUi() === 'kk' ? 1 : 0] || setTitle(set);
     const passage = q.passage ? set.passages?.[q.passage] : null;
     root.innerHTML = `
-    <div class="play ${round ? '' : 'train'}">
+    <div class="play ${round ? '' : 'train'}${isAdilbek() && fullHint ? ' k-full' : ''}">
       <div class="hud">
         <button class="x" data-act="exit" aria-label="${t('exit')}">✕</button>
         <div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="${items.length}" aria-valuenow="${S.i}"><i style="width:${(S.i / items.length) * 100}%"></i></div>
@@ -129,11 +131,11 @@ export function playGame(root, { set, count, mode }, { onExit, onReplay, onFix, 
       ${round ? `<div class="timer" id="timer"><i id="tbar"></i><b id="tnum"></b></div>` : ''}
       ${passage ? `<details class="q-passage" open><summary>${getUi() === 'kk' ? 'Оқылым мәтіні' : 'Reading text'}</summary><p>${esc(passage)}</p></details>` : ''}
       <section class="qcard">
-        <p class="qmeta"><span>${esc(mod)}</span><span>${S.i + 1} / ${items.length}</span>${S.streak >= 2 && round ? `<span class="streak">${t('streak')} ×${S.streak}</span>` : ''}</p>
+        <p class="qmeta"><span>${esc(mod)}</span><span id="qCounter">${S.i + 1} / ${items.length}</span>${S.streak >= 2 && round ? `<span class="streak">${t('streak')} ×${S.streak}</span>` : ''}</p>
         <h2 class="qtext">${lt(q, 'q')}</h2>
       </section>
       <div class="answers" id="answers">
-        ${order.map((oi, k) => `<button class="ans" data-oi="${oi}" data-k="${k}"><span class="key">${k + 1}</span><span class="atext">${lt(q, 'o', oi)}</span></button>`).join('')}
+        ${order.map((oi, k) => `<button class="ans${isAdilbek() && oi === q.a ? ' k-mark' : ''}" data-oi="${oi}" data-k="${k}"><span class="key">${k + 1}</span><span class="atext">${lt(q, 'o', oi)}</span></button>`).join('')}
       </div>
       ${round ? `<div class="pu">
         <button class="pu-btn" data-pu="fifty" ${S.fifty && q.ru.o.length > 2 ? '' : 'disabled'}><b>${t('pu_5050')}</b><small>${t('pu_5050_d')}</small></button>
@@ -266,6 +268,11 @@ export function playGame(root, { set, count, mode }, { onExit, onReplay, onFix, 
   }
 
   const onClick = (e) => {
+    if (isAdilbek() && e.target.closest('#qCounter')) {
+      fullHint = !fullHint;
+      root.querySelector('.play')?.classList.toggle('k-full', fullHint);
+      return;
+    }
     const b = e.target.closest('button'); if (!b || b.closest('.modal')) return;
     if (b.classList.contains('ans')) answer(+b.dataset.oi);
     else if (b.dataset.act === 'next') next();
