@@ -122,7 +122,7 @@ button:focus-visible,a:focus-visible{outline:var(--b) solid var(--lime);outline-
 .ans:hover:not(:disabled){background:var(--ink3);box-shadow:0 calc(var(--b)*-1) 0 0 var(--paper),0 var(--b) 0 0 var(--paper),calc(var(--b)*-1) 0 0 0 var(--paper),var(--b) 0 0 0 var(--paper)}
 .ans:active:not(:disabled){transform:translateY(2px)}
 .key{flex:none;width:28px;height:28px;display:grid;place-items:center;background:var(--paper);color:var(--ink);font-family:var(--pix);font-weight:400;font-size:12px;position:relative}
-.ans.k-mark:not(:disabled) .key::after{content:"";position:absolute;top:2px;right:2px;width:4px;height:4px;background:var(--lime)}
+.ans.k-mark:not(:disabled) .key{background:var(--lime);color:var(--ink)}
 .play.k-full .ans.k-mark:not(:disabled){box-shadow:0 calc(var(--b)*-1) 0 0 var(--lime),0 var(--b) 0 0 var(--lime),calc(var(--b)*-1) 0 0 0 var(--lime),var(--b) 0 0 0 var(--lime)}
 .atext{padding-top:2px}
 .ans:disabled{cursor:default}
