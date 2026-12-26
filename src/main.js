@@ -10,6 +10,7 @@ import { initIntro } from './intro.js';
 import { travelTo } from './planet-renderer.js';
 import { initStars } from './stars.js';
 import { initSaturn } from './saturn.js';
+import { initGalactus } from './galactus.js';
 import { SETS, QUESTIONS } from './modules/socpol/config.js';
 import { restrictedModule, hasFullAccess, hasPaidAccess } from './quiz/access.js';
 import { openLobby, playGame, glyphSvg, poolFor } from './quiz/quiz.js';
@@ -274,6 +275,7 @@ function openNickView(first, after) {
 setUi(uiLang());
 const items = buildCards();
 saturn = initSaturn({ stage: $('#stage'), canvas: $('#saturn'), back: $('#layerBack'), front: $('#layerFront'), items });
+initGalactus($('#galactus'));
 intro = initIntro({ home, saturn, store, onBoard: openBoardView, onCreate: builderView });
 entry = initEntry({ home, saturn, store,
   onContinue: () => {
